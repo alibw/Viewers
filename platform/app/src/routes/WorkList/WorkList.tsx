@@ -16,6 +16,7 @@ import {
 } from '@ohif/ui-next';
 import { StudyListSettingsPopover } from './StudyListSettingsPopover';
 import { SidePanelPreview } from './SidePanelPreview';
+import './WorkList.css';
 
 type Props = withAppTypes & {
   data: any[];
@@ -63,7 +64,7 @@ export default function WorkList({
   // into a study and back. The hook only handles objects, hence the wrapper.
   const [previewState, updatePreviewState] = useSessionStorage({
     key: 'studyList.previewOpen',
-    defaultValue: { open: true },
+    defaultValue: { open: false },
     clearOnUnload: false,
   });
   const isPreviewOpen = previewState.open !== false;
@@ -133,7 +134,7 @@ export default function WorkList({
   }, [isLoadingData, data]);
 
   return (
-    <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-black">
+    <div className="ohif-worklist-theme flex h-screen min-h-0 flex-col overflow-hidden bg-black">
       <InvestigationalUseDialog dialogConfiguration={appConfig?.investigationalUseDialog} />
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex min-h-0 flex-1 flex-col">

@@ -1,0 +1,82 @@
+.ohif-worklist-theme {
+  --worklist-page: #2b2b2f;
+  --worklist-row: #323238;
+  --worklist-row-alt: #383840;
+  --worklist-border: #242429;
+  --worklist-accent: #08addb;
+  --worklist-link: #86cfff;
+  background: var(--worklist-page);
+  color: #e4e7ed;
+}
+
+.ohif-worklist-theme [data-panel-group] {
+  background: var(--worklist-page);
+}
+
+.ohif-worklist-theme [class*='py-4'] {
+  min-height: 48px;
+  padding: 6px 8px;
+  background: var(--worklist-page);
+}
+
+.ohif-worklist-theme table {
+  color: #e4e7ed;
+  font-size: 12px;
+}
+
+.ohif-worklist-theme .text-primary {
+  color: var(--worklist-link);
+}
+
+.ohif-worklist-theme th {
+  height: 29px;
+  padding: 3px 5px;
+  color: #e8eaf0;
+  background: #37373f;
+  border-right: 1px solid var(--worklist-border);
+  border-bottom: 1px solid var(--worklist-border);
+  white-space: nowrap;
+}
+
+.ohif-worklist-theme td {
+  height: 29px;
+  padding: 3px 5px;
+  color: #d9dce4;
+  border-right: 1px solid var(--worklist-border);
+  border-bottom: 1px solid var(--worklist-border);
+}
+
+.ohif-worklist-theme tbody tr:nth-child(odd) {
+  background: var(--worklist-row);
+}
+
+.ohif-worklist-theme tbody tr:nth-child(even) {
+  background: var(--worklist-row-alt);
+}
+
+.ohif-worklist-theme tbody td a,
+.ohif-worklist-theme tbody td [class*='text-primary'] {
+  color: var(--worklist-link);
+}
+
+.ohif-worklist-theme tbody tr:hover {
+  background: var(--worklist-accent);
+  color: white;
+}
+
+.ohif-worklist-theme tbody tr:hover td {
+  color: white;
+}
+
+.ohif-worklist-theme tbody tr[data-state='selected'] {
+  background: var(--worklist-accent);
+  color: white;
+}
+
+.ohif-worklist-theme tbody tr[data-state='selected'] td {
+  color: white;
+}
+
+.ohif-worklist-theme [data-resize-handle] {
+  background: #222227;
+}
