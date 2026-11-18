@@ -1,16 +1,17 @@
 import * as React from 'react';
-import { format, parse, isValid } from 'date-fns';
+import { format as formatGregorian } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import { Calendar } from '../Calendar';
 import * as Popover from '../Popover';
+import { formatJalaliDicomDate, jalaliDateLib, parseJalaliInput } from '../../utils/jalaliDate';
 
 export type DatePickerWithRangeProps = {
   id: string;
-  /** YYYYMMDD (19921022) */
+  /** Gregorian YYYYMMDD (19921022); displayed and edited as Jalali. */
   startDate: string;
-  /** YYYYMMDD (19921022) */
+  /** Gregorian YYYYMMDD (19921022); displayed and edited as Jalali. */
   endDate: string;
   /** Callback that received { startDate: string(YYYYMMDD), endDate: string(YYYYMMDD)} */
   onChange: (value: { startDate: string; endDate: string }) => void;
@@ -25,58 +26,61 @@ export function DatePickerWithRange({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & DatePickerWithRangeProps) {
   const { t } = useTranslation('DatePicker');
-  const [start, setStart] = React.useState<string>(
-    startDate ? format(parse(startDate, 'yyyyMMdd', new Date()), 'yyyy-MM-dd') : ''
-  );
-  const [end, setEnd] = React.useState<string>(
-    endDate ? format(parse(endDate, 'yyyyMMdd', new Date()), 'yyyy-MM-dd') : ''
-  );
+  const [draft, setDraft] = React.useState<{
+    startDate: string;
+    endDate: string;
+    start: string;
+    end: string;
+  } | null>(null);
+  const currentDraft =
+    draft && draft.startDate === startDate && draft.endDate === endDate ? draft : null;
+  const start = currentDraft?.start ?? formatJalaliDicomDate(startDate, 'yyyy-MM-dd');
+  const end = currentDraft?.end ?? formatJalaliDicomDate(endDate, 'yyyy-MM-dd');
   const [openEnd, setOpenEnd] = React.useState(false);
 
   const handleStartSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
-      const formattedDate = format(selectedDate, 'yyyy-MM-dd');
-      setStart(formattedDate);
+      const formattedDate = jalaliDateLib.format(selectedDate, 'yyyy-MM-dd');
+      setDraft({ startDate, endDate, start: formattedDate, end });
       setOpenEnd(true);
       onChange({
-        startDate: format(selectedDate, 'yyyyMMdd'),
-        endDate: end.replace(/-/g, ''),
+        startDate: formatGregorian(selectedDate, 'yyyyMMdd'),
+        endDate,
       });
     }
   };
 
   const handleEndSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
-      const formattedDate = format(selectedDate, 'yyyy-MM-dd');
-      setEnd(formattedDate);
+      const formattedDate = jalaliDateLib.format(selectedDate, 'yyyy-MM-dd');
+      setDraft({ startDate, endDate, start, end: formattedDate });
       setOpenEnd(false);
       onChange({
-        startDate: start.replace(/-/g, ''),
-        endDate: format(selectedDate, 'yyyyMMdd'),
+        startDate,
+        endDate: formatGregorian(selectedDate, 'yyyyMMdd'),
       });
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'start' | 'end') => {
     const value = e.target.value;
-    const date = parse(value, 'yyyy-MM-dd', new Date());
+    const date = parseJalaliInput(value);
     if (type === 'start') {
-      setStart(value);
-      if (isValid(date)) {
+      setDraft({ startDate, endDate, start: value, end });
+      if (!value) {
+        onChange({ startDate: '', endDate });
+      } else if (date) {
         handleStartSelect(date);
       }
     } else {
-      setEnd(value);
-      if (isValid(date)) {
+      setDraft({ startDate, endDate, start, end: value });
+      if (!value) {
+        onChange({ startDate, endDate: '' });
+      } else if (date) {
         handleEndSelect(date);
       }
     }
   };
-
-  React.useEffect(() => {
-    setStart(startDate ? format(parse(startDate, 'yyyyMMdd', new Date()), 'yyyy-MM-dd') : '');
-    setEnd(endDate ? format(parse(endDate, 'yyyyMMdd', new Date()), 'yyyy-MM-dd') : '');
-  }, [startDate, endDate]);
 
   return (
     <div className={cn('flex gap-2', className)}>
@@ -105,11 +109,12 @@ export function DatePickerWithRange({
           align="start"
         >
           <Calendar
+            calendarSystem="jalali"
             autoFocus
             mode="single"
             captionLayout="dropdown"
-            defaultMonth={start ? parse(start, 'yyyy-MM-dd', new Date()) : new Date()}
-            selected={start ? parse(start, 'yyyy-MM-dd', new Date()) : undefined}
+            defaultMonth={parseJalaliInput(start) ?? new Date()}
+            selected={parseJalaliInput(start)}
             onSelect={handleStartSelect}
             startMonth={new Date(1900, 0)}
             endMonth={new Date(new Date().getFullYear() + 1, 11)}
@@ -146,11 +151,12 @@ export function DatePickerWithRange({
           align="start"
         >
           <Calendar
+            calendarSystem="jalali"
             autoFocus
             mode="single"
             captionLayout="dropdown"
-            defaultMonth={start ? parse(start, 'yyyy-MM-dd', new Date()) : new Date()}
-            selected={end ? parse(end, 'yyyy-MM-dd', new Date()) : undefined}
+            defaultMonth={parseJalaliInput(end) ?? parseJalaliInput(start) ?? new Date()}
+            selected={parseJalaliInput(end)}
             onSelect={handleEndSelect}
             startMonth={new Date(1900, 0)}
             endMonth={new Date(new Date().getFullYear() + 1, 11)}

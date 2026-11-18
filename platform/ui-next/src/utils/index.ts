@@ -4,6 +4,7 @@ import { cn } from '../lib/utils';
 import { formatDICOMDate } from './formatDICOMDate';
 import { formatDICOMTime } from './formatDICOMTime';
 import { parseStudyDateTimestamp } from './parseStudyDateTimestamp';
+import { formatHijriDicomDate, formatJalaliDicomDate } from './jalaliDate';
 
 export {
   getToggledClassName,
@@ -12,4 +13,6 @@ export {
   formatDICOMDate,
   formatDICOMTime,
   parseStudyDateTimestamp,
+  formatHijriDicomDate,
+  formatJalaliDicomDate,
 };

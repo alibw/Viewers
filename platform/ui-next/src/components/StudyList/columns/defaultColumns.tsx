@@ -10,6 +10,7 @@ import { tokenizeModalities } from '../utils/tokenizeModalities';
 import { formatDICOMDate } from '../../../utils/formatDICOMDate';
 import { formatDICOMTime } from '../../../utils/formatDICOMTime';
 import { parseStudyDateTimestamp } from '../../../utils/parseStudyDateTimestamp';
+import { formatJalaliDicomDate } from '../../../utils/jalaliDate';
 
 // Column ID constants - shared across the codebase
 export const COLUMN_IDS = {
@@ -133,7 +134,18 @@ export const defaultColumns: ColumnDef<DataTableFeatures, StudyRow, unknown>[] =
     },
     header: ({ column }) => <DataTable.ColumnHeader column={column} />,
     cell: ({ row }) => {
-      return <div className="truncate">{row.getValue(COLUMN_IDS.STUDY_DATE_TIME)}</div>;
+      const study = row.original as StudyRow;
+      const jalaliDate = formatJalaliDicomDate(study.date ?? '');
+      const time = formatDICOMTime(study.time ?? '', {
+        invalidFallback: '',
+        strFormat: 'HH:mm:ss',
+      });
+      const displayValue = jalaliDate
+        ? time
+          ? `${jalaliDate} ${time}`
+          : jalaliDate
+        : row.getValue(COLUMN_IDS.STUDY_DATE_TIME);
+      return <div className="truncate">{displayValue}</div>;
     },
     sortFn: (a, b) => {
       const aRow = a.original as StudyRow;

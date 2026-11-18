@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker';
 import type { Locale } from 'react-day-picker';
+import { faIR as jalaliFaIR } from 'react-day-picker/persian';
 import { useTranslation } from 'react-i18next';
 import {
   ar as arLocale,
@@ -20,6 +21,7 @@ import {
 
 import { cn } from '../../lib/utils';
 import { Button, buttonVariants } from '../Button';
+import { jalaliDateLib } from '../../utils/jalaliDate';
 
 const LOCALE_MAP: Record<string, Locale> = {
   en: enUS,
@@ -50,6 +52,7 @@ const LOCALE_MAP: Record<string, Locale> = {
 // cooked value differs from its raw value.
 const RTL_NEXT_ARROW = String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`;
 const RTL_PREVIOUS_ARROW = String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`;
+const JALALI_WEEKDAY_INITIALS = ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'];
 
 function Calendar({
   className,
@@ -60,20 +63,26 @@ function Calendar({
   formatters,
   components,
   locale: localeProp,
+  calendarSystem = 'gregorian',
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
+  calendarSystem?: 'gregorian' | 'jalali';
 }) {
   const { i18n } = useTranslation('DatePicker');
   const defaultClassNames = getDefaultClassNames();
 
   const lang = i18n.language || 'en';
-  const locale = localeProp || (LOCALE_MAP[lang] ?? enUS);
+  const isJalali = calendarSystem === 'jalali';
+  const locale = isJalali ? jalaliFaIR : localeProp || (LOCALE_MAP[lang] ?? enUS);
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
       locale={locale}
+      {...(isJalali ? { dir: 'rtl' as const } : {})}
+      {...(isJalali ? { numerals: 'latn' as const } : {})}
+      {...(isJalali ? { dateLib: jalaliDateLib } : {})}
       className={cn(
         'bg-background group/calendar p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
         RTL_NEXT_ARROW,
@@ -82,7 +91,15 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: date => date.toLocaleString('default', { month: 'short' }),
+        formatMonthDropdown: date =>
+          isJalali
+            ? jalaliDateLib.format(date, 'MMMM')
+            : date.toLocaleString('default', { month: 'short' }),
+        ...(isJalali
+          ? {
+              formatWeekdayName: date => JALALI_WEEKDAY_INITIALS[date.getDay()],
+            }
+          : {}),
         ...formatters,
       }}
       classNames={{
