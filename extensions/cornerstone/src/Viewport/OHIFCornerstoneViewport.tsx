@@ -14,6 +14,7 @@ import type { Types as csTypes } from '@cornerstonejs/core';
 import { setEnabledElement } from '../state';
 
 import './OHIFCornerstoneViewport.css';
+import PatientPreviewOverlay from './PatientPreviewOverlay';
 import CornerstoneOverlays from './Overlays/CornerstoneOverlays';
 import CinePlayer from '../components/CinePlayer';
 import type { Types } from '@ohif/core';
@@ -28,6 +29,24 @@ const STACK = 'stack';
 
 // Cache for viewport dimensions, persists across component remounts
 const viewportDimensions = new Map<string, { width: number; height: number }>();
+
+function isPatientDicomJsonRoute() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  try {
+    const dicomJsonUrl = new URLSearchParams(window.location.search).get('url');
+    if (!dicomJsonUrl) {
+      return false;
+    }
+
+    const endpoint = new URL(dicomJsonUrl, window.location.origin);
+    return /\/Patient\/Ohif\/(?:Study|Studies)\/?$/i.test(endpoint.pathname);
+  } catch {
+    return false;
+  }
+}
 
 // Todo: This should be done with expose of internal API similar to react-vtkjs-viewport
 // Then we don't need to worry about the re-renders if the props change.
@@ -279,6 +298,43 @@ const OHIFCornerstoneViewport = React.memo(
         viewportOptions.viewportType = STACK;
       }
 
+      const diagnostics =
+        typeof window === 'undefined' ? null : (window as any).__RAOUF_OHIF_PERF__;
+      const targetIndex = Number.isInteger(initialImageIndex) ? initialImageIndex : 0;
+      const primaryDisplaySet =
+        displaySets.find(displaySet => !displaySet.isOverlayDisplaySet) ?? displaySets[0];
+      const targetImage =
+        primaryDisplaySet?.images?.[targetIndex] ?? primaryDisplaySet?.instances?.[targetIndex];
+      const targetImageId =
+        targetImage?.imageId ??
+        targetImage?.url ??
+        primaryDisplaySet?.imageIds?.[targetIndex];
+
+      diagnostics?.beginViewportPreparation?.(targetImageId);
+
+      const handleImageLoaded = event => {
+        diagnostics?.imageDecoded?.(event.detail?.image?.imageId);
+      };
+      const handleImageLoadFailed = event => {
+        diagnostics?.imageLoadFailed?.(event.detail?.imageId);
+      };
+      const element = elementRef.current;
+      const handleImageRendered = event => {
+        if (event.detail?.element !== element || event.detail?.viewportStatus === 'preRender') {
+          return;
+        }
+
+        const enabledElement = getEnabledElement(element);
+        const currentImageId = enabledElement?.viewport?.getCurrentImageId?.();
+        diagnostics?.dicomRendered?.(currentImageId);
+      };
+
+      if (diagnostics) {
+        eventTarget.addEventListener(Enums.Events.IMAGE_LOADED, handleImageLoaded);
+        eventTarget.addEventListener(Enums.Events.IMAGE_LOAD_FAILED, handleImageLoadFailed);
+        element?.addEventListener(Enums.Events.IMAGE_RENDERED, handleImageRendered);
+      }
+
       const loadViewportData = async () => {
         const viewportData = await cornerstoneCacheService.createViewportData(
           displaySets,
@@ -307,6 +363,7 @@ const OHIFCornerstoneViewport = React.memo(
           viewportOptions.needsRerendering = false;
         }
 
+        diagnostics?.viewportDataReady?.();
         cornerstoneViewportService.setViewportData(
           viewportId,
           viewportData,
@@ -317,9 +374,24 @@ const OHIFCornerstoneViewport = React.memo(
       };
 
       loadViewportData();
+
+      return () => {
+        if (diagnostics) {
+          eventTarget.removeEventListener(Enums.Events.IMAGE_LOADED, handleImageLoaded);
+          eventTarget.removeEventListener(Enums.Events.IMAGE_LOAD_FAILED, handleImageLoadFailed);
+          element?.removeEventListener(Enums.Events.IMAGE_RENDERED, handleImageRendered);
+        }
+      };
     }, [viewportOptions, displaySets, dataSource]);
 
     const Notification = customizationService.getCustomization('ui.notificationComponent');
+    const isPatientViewer = isPatientDicomJsonRoute();
+    const patientPreviewKey = [
+      viewportId,
+      displaySets.map(displaySet => displaySet.displaySetInstanceUID).join('|'),
+      initialImageIndex,
+      isPatientViewer,
+    ].join(':');
 
     return (
       <React.Fragment>
@@ -352,6 +424,14 @@ const OHIFCornerstoneViewport = React.memo(
           <ActiveViewportBehavior
             viewportId={viewportId}
             servicesManager={servicesManager}
+          />
+          <PatientPreviewOverlay
+            key={patientPreviewKey}
+            viewportId={viewportId}
+            element={elementRef.current}
+            displaySets={displaySets}
+            initialImageIndex={initialImageIndex}
+            isPatientViewer={isPatientViewer}
           />
         </div>
         {/* top offset of 24px to account for ViewportActionCorners. */}

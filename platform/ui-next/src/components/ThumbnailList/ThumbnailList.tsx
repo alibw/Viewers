@@ -10,6 +10,7 @@ const ThumbnailList = ({
   onClickUntrack,
   activeDisplaySetInstanceUIDs = [],
   viewPreset,
+  singleColumnThumbnails = false,
   ThumbnailMenuItems,
 }) => {
   // Use the dynamic height hook on the parent container
@@ -33,7 +34,11 @@ const ThumbnailList = ({
         {thumbnailItems.length > 0 && (
           <div
             id="ohif-thumbnail-list"
-            className="bg-background grid grid-cols-[repeat(auto-fit,_minmax(0,135px))] place-items-start gap-[4px]"
+            className={
+              singleColumnThumbnails
+                ? 'bg-background grid grid-cols-1 place-items-stretch gap-[4px]'
+                : 'bg-background grid grid-cols-[repeat(auto-fit,_minmax(0,135px))] place-items-start gap-[4px]'
+            }
           >
             {thumbnailItems.map(item => {
               const { displaySetInstanceUID, componentType, numInstances, ...rest } = item;
@@ -48,6 +53,7 @@ const ThumbnailList = ({
                   isActive={isActive}
                   thumbnailType={componentType}
                   viewPreset="thumbnails"
+                  singleColumnThumbnails={singleColumnThumbnails}
                   onClick={onThumbnailClick.bind(null, displaySetInstanceUID)}
                   onDoubleClick={onThumbnailDoubleClick.bind(null, displaySetInstanceUID)}
                   onClickUntrack={onClickUntrack.bind(null, displaySetInstanceUID)}
@@ -88,7 +94,5 @@ const ThumbnailList = ({
     </div>
   );
 };
-
-
 
 export { ThumbnailList };

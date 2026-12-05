@@ -50,6 +50,7 @@ const Thumbnail = ({
   thumbnailType,
   modality,
   viewPreset = 'thumbnails',
+  singleColumnThumbnails = false,
   isHydratedForDerivedDisplaySet = false,
   isTracked = false,
   canReject = false,
@@ -117,8 +118,6 @@ const Thumbnail = ({
     const tapLength = currentTime - lastTap;
     if (tapLength < 300 && tapLength > 0) {
       onDoubleClick(e);
-    } else {
-      onClick(e);
     }
     setLastTap(currentTime);
   };
@@ -131,13 +130,17 @@ const Thumbnail = ({
           isActive && 'bg-popover rounded'
         )}
       >
-        <div className="h-[114px] w-[128px]">
-          <div className="relative bg-background">
+        <div className={singleColumnThumbnails ? 'h-[136px] w-full' : 'h-[114px] w-[128px]'}>
+          <div className="bg-background relative">
             {shouldRenderThumbnailImage ? (
               <img
                 src={imageSrc}
                 alt={imageAltText}
-                className="h-[114px] w-[128px] rounded object-contain"
+                className={
+                  singleColumnThumbnails
+                    ? 'h-[136px] w-full rounded object-contain'
+                    : 'h-[114px] w-[128px] rounded object-contain'
+                }
                 crossOrigin="anonymous"
                 onError={() => {
                   setImageLoadFailed(true);
@@ -145,7 +148,15 @@ const Thumbnail = ({
                 }}
               />
             ) : (
-              <div className="bg-background h-[114px] w-[128px] rounded">{children}</div>
+              <div
+                className={
+                  singleColumnThumbnails
+                    ? 'bg-background h-[136px] w-full rounded'
+                    : 'bg-background h-[114px] w-[128px] rounded'
+                }
+              >
+                {children}
+              </div>
             )}
 
             {/* bottom left */}
@@ -209,12 +220,21 @@ const Thumbnail = ({
             </div>
           </div>
         </div>
-        <div className="flex h-[52px] w-[128px] flex-col justify-start pt-px">
+        <div
+          className={
+            singleColumnThumbnails
+              ? 'flex h-[52px] w-full flex-col justify-start pt-px'
+              : 'flex h-[52px] w-[128px] flex-col justify-start pt-px'
+          }
+        >
           <Tooltip>
             <TooltipContent>{description}</TooltipContent>
             <TooltipTrigger>
               <div
-                className="text-foreground min-h-[18px] w-[128px] overflow-hidden text-ellipsis whitespace-nowrap pb-0.5 pl-1 text-left text-[12px] font-normal leading-4"
+                className={classnames(
+                  'text-foreground min-h-[18px] overflow-hidden text-ellipsis whitespace-nowrap pb-0.5 pl-1 text-left text-[12px] font-normal leading-4',
+                  singleColumnThumbnails ? 'w-full' : 'w-[128px]'
+                )}
                 data-cy="series-description-label"
               >
                 {description}
@@ -245,12 +265,23 @@ const Thumbnail = ({
           ></div>
           <div className="flex h-full w-[calc(100%-12px)] flex-col justify-start">
             <div className="flex items-center gap-[7px]">
-              <div
-                className="text-foreground text-[13px] font-semibold"
-                data-cy="series-modality-label"
-              >
-                {modality}
-              </div>
+              {String(modality).toUpperCase() === 'SR' ? (
+                <span
+                  className="border-primary text-primary min-w-7 flex h-5 items-center justify-center rounded border px-1 text-[10px] font-bold"
+                  title="DICOM Structured Report"
+                  aria-label="DICOM Structured Report"
+                  data-cy="series-modality-label"
+                >
+                  SR
+                </span>
+              ) : (
+                <div
+                  className="text-foreground text-[13px] font-semibold"
+                  data-cy="series-modality-label"
+                >
+                  {modality}
+                </div>
+              )}
               <Tooltip>
                 <TooltipContent>{description}</TooltipContent>
                 <TooltipTrigger className="w-full overflow-hidden">
@@ -316,7 +347,8 @@ const Thumbnail = ({
         'bg-muted group flex select-none flex-col rounded outline-none',
         isDraggable && 'hover:bg-primary/30 cursor-pointer',
         !isDraggable && 'cursor-default',
-        viewPreset === 'thumbnails' && 'h-[170px] w-[135px]',
+        viewPreset === 'thumbnails' &&
+          (singleColumnThumbnails ? 'min-h-[196px] w-full' : 'h-[170px] w-[135px]'),
         viewPreset === 'list' && 'h-[40px] w-full'
       )}
       id={`thumbnail-${displaySetInstanceUID}`}
@@ -345,7 +377,5 @@ const Thumbnail = ({
     </div>
   );
 };
-
-
 
 export { Thumbnail };

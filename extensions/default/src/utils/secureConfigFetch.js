@@ -1,4 +1,5 @@
 // @ts-nocheck
+import getOhifPerformanceDiagnostics from './ohifPerformanceDiagnostics';
 
 function normalizeAllowedOrigins(allowedOrigins = []) {
   if (!Array.isArray(allowedOrigins)) {
@@ -98,18 +99,47 @@ function resolveConfigFetchPolicy(rawUrl, policy = {}) {
 
 async function fetchConfigJson(normalizedPolicy) {
   const { normalizedUrl } = normalizedPolicy;
-  const response = await fetch(normalizedUrl, {
-    method: 'GET',
-    mode: 'cors',
-    credentials: 'same-origin',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-  });
+  const diagnostics = getOhifPerformanceDiagnostics();
+  const request = diagnostics?.beginMetadataFetch();
+  let status = null;
+  let completed = false;
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch dynamic datasource configuration (${response.status})`);
+  try {
+    const response = await fetch(normalizedUrl, {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'same-origin',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    });
+
+    status = response.status;
+    const headersAt = performance.now();
+    const declaredBodyBytes = Number(response.headers.get('content-length')) || null;
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch dynamic datasource configuration (${response.status})`);
+    }
+
+    const data = await response.json();
+    diagnostics?.completeMetadataFetch(request, {
+      status,
+      headersAt,
+      parseAndBodyMs: performance.now() - headersAt,
+      declaredBodyBytes,
+      studyCount: Array.isArray(data?.studies) ? data.studies.length : null,
+    });
+    completed = true;
+    return data;
+  } catch (error) {
+    if (!completed) {
+      diagnostics?.failMetadataFetch(request, {
+        status,
+        errorType: error?.name,
+      });
+    }
+
+    throw error;
   }
-
-  return response.json();
 }
 export { resolveConfigFetchPolicy, fetchConfigJson };

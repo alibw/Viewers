@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { SidePanel } from '@ohif/ui-next';
 import { Types } from '@ohif/core';
+import SidePanelCloseContext from './SidePanelCloseContext';
 
 export type SidePanelWithServicesProps = {
   servicesManager: AppTypes.ServicesManager;
@@ -106,16 +107,18 @@ const SidePanelWithServices = ({
   }, [tabs, sidePanelExpanded, panelService, closedManually]);
 
   return (
-    <SidePanel
-      {...props}
-      side={side}
-      tabs={tabs}
-      activeTabIndex={activeTabIndex}
-      isExpanded={sidePanelExpanded}
-      onOpen={handleOpen}
-      onClose={handleClose}
-      onActiveTabIndexChange={handleActiveTabIndexChange}
-    />
+    <SidePanelCloseContext.Provider value={handleClose}>
+      <SidePanel
+        {...props}
+        side={side}
+        tabs={tabs}
+        activeTabIndex={activeTabIndex}
+        isExpanded={sidePanelExpanded}
+        onOpen={handleOpen}
+        onClose={handleClose}
+        onActiveTabIndexChange={handleActiveTabIndexChange}
+      />
+    </SidePanelCloseContext.Provider>
   );
 };
 

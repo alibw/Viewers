@@ -44,6 +44,29 @@ function wrapSequences(obj) {
     Array.isArray(obj) ? [] : {}
   );
 }
+
+const validVOILUTFunctions = new Set(['LINEAR', 'LINEAR_EXACT', 'SIGMOID']);
+
+function normalizeVOILUTFunction(metadata) {
+  const value = metadata?.VOILUTFunction;
+  if (value == null) {
+    return metadata;
+  }
+
+  const candidate = Array.isArray(value) ? value[0] : (value?.Value?.[0] ?? value);
+  const normalized = typeof candidate === 'string' ? candidate.trim().toUpperCase() : undefined;
+
+  if (validVOILUTFunctions.has(normalized)) {
+    // Cornerstone 5.10.3 reads this field's first item while creating the image.
+    metadata.VOILUTFunction = [normalized];
+  } else {
+    // An absent value uses DICOM's default LINEAR behavior; unknown values must not reach Cornerstone.
+    delete metadata.VOILUTFunction;
+  }
+
+  return metadata;
+}
+
 const getMetaDataByURL = url => {
   return _store.urls.find(metaData => metaData.url === url);
 };
@@ -133,6 +156,11 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               accession: aStudy.AccessionNumber,
               date: aStudy.StudyDate,
               description: aStudy.StudyDescription,
+              orderName:
+                aStudy.OrderName ||
+                aStudy.orderName ||
+                aStudy.RequestedProcedureDescription ||
+                aStudy.requestedProcedureDescription,
               instances: aStudy.NumInstances,
               modalities: aStudy.Modalities,
               mrn: aStudy.PatientID,
@@ -231,7 +259,7 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               // we need to add a proxy to the first item in the sequence
               // so that we can access the value of the sequence
               // by using sequenceName.value
-              const modifiedMetadata = wrapSequences(instance.metadata);
+              const modifiedMetadata = normalizeVOILUTFunction(wrapSequences(instance.metadata));
 
               const obj = {
                 ...modifiedMetadata,

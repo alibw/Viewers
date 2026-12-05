@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OHIF: Start dev server",
+      "type": "shell",
+      "command": "pnpm run dev:fast",
+      "options": {
+        "cwd": "${workspaceFolder}/platform/app",
+        "env": {
+          "APP_CONFIG": "config/raouf.js",
+          "OHIF_OPEN": "false",
+          "OHIF_PORT": "3001"
+        }
+      },
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": {
+        "owner": "ohif-dev-server",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": false,
+          "beginsPattern": "start\\s+building .*extensions",
+          "endsPattern": "ready\\s+built in"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    }
+  ]
+}

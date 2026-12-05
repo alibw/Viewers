@@ -9,6 +9,25 @@ import { Onboarding, ResizablePanelGroup, ResizablePanel, ResizableHandle } from
 import useResizablePanels from './ResizablePanelsHook';
 
 const resizableHandleClassName = 'mt-[1px] bg-background';
+const patientStudyBrowserWidth = 190;
+
+function isPatientOrAdminDicomJsonRoute() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  try {
+    const dicomJsonUrl = new URLSearchParams(window.location.search).get('url');
+    if (!dicomJsonUrl) {
+      return false;
+    }
+
+    const endpoint = new URL(dicomJsonUrl, window.location.origin);
+    return /^\/(?:Patient|AdminPanel)\/Ohif\/(?:Study|Studies)\/?$/i.test(endpoint.pathname);
+  } catch {
+    return false;
+  }
+}
 
 function ViewerLayout({
   // From Extension Module Params
@@ -29,6 +48,13 @@ function ViewerLayout({
   rightPanelMinimumExpandedWidth,
 }: withAppTypes): React.FunctionComponent {
   const [appConfig] = useAppConfig();
+  const fixedStudyBrowser = isPatientOrAdminDicomJsonRoute();
+  const effectiveLeftPanelInitialWidth = fixedStudyBrowser
+    ? patientStudyBrowserWidth
+    : leftPanelInitialExpandedWidth;
+  const effectiveLeftPanelMinimumWidth = fixedStudyBrowser
+    ? patientStudyBrowserWidth
+    : leftPanelMinimumExpandedWidth;
 
   const { panelService, hangingProtocolService, customizationService } = servicesManager.services;
   const [showLoadingIndicator, setShowLoadingIndicator] = useState(appConfig.showLoadingIndicator);
@@ -58,9 +84,9 @@ function ViewerLayout({
     setRightPanelClosed,
     hasLeftPanels,
     hasRightPanels,
-    leftPanelInitialExpandedWidth,
+    effectiveLeftPanelInitialWidth,
     rightPanelInitialExpandedWidth,
-    leftPanelMinimumExpandedWidth,
+    effectiveLeftPanelMinimumWidth,
     rightPanelMinimumExpandedWidth
   );
 
@@ -157,11 +183,13 @@ function ViewerLayout({
         appConfig={appConfig}
       />
       <div
-        className="relative flex w-full flex-row flex-nowrap items-stretch overflow-hidden bg-background"
+        className="bg-background relative flex w-full flex-row flex-nowrap items-stretch overflow-hidden"
         style={{ height: 'calc(100vh - 52px)' }}
       >
         <React.Fragment>
-          {showLoadingIndicator && <LoadingIndicatorProgress className="h-full w-full bg-background" />}
+          {showLoadingIndicator && (
+            <LoadingIndicatorProgress className="bg-background h-full w-full" />
+          )}
           <ResizablePanelGroup {...resizablePanelGroupProps}>
             {/* LEFT SIDEPANELS */}
             {hasLeftPanels ? (
@@ -176,7 +204,7 @@ function ViewerLayout({
                 </ResizablePanel>
                 <ResizableHandle
                   onDragging={onHandleDragging}
-                  disabled={!leftPanelResizable}
+                  disabled={!leftPanelResizable || fixedStudyBrowser}
                   className={resizableHandleClassName}
                 />
               </>
@@ -185,7 +213,7 @@ function ViewerLayout({
             <ResizablePanel {...resizableViewportGridPanelProps}>
               <div className="flex h-full flex-1 flex-col">
                 <div
-                  className="relative flex h-full flex-1 items-center justify-center overflow-hidden bg-background"
+                  className="bg-background relative flex h-full flex-1 items-center justify-center overflow-hidden"
                   onMouseEnter={handleMouseEnter}
                 >
                   <ViewportGridComp
@@ -221,7 +249,5 @@ function ViewerLayout({
     </div>
   );
 }
-
-
 
 export default ViewerLayout;

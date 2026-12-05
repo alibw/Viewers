@@ -7,9 +7,11 @@
     {
       "type": "pwa-chrome",
       "request": "launch",
-      "name": "Launch Chrome against localhost",
-      "url": "http://localhost:3000",
-      "webRoot": "${workspaceFolder}"
+      "name": "Debug OHIF in Chrome",
+      "url": "http://localhost:3001",
+      "webRoot": "${workspaceFolder}",
+      "runtimeExecutable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "preLaunchTask": "OHIF: Start dev server"
     }
     // {
     //   "name": "Debug Jest Tests",

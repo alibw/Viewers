@@ -14,7 +14,7 @@
 'use no memo';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useImageViewer } from '@ohif/ui-next';
+import { useImageViewer, Icons } from '@ohif/ui-next';
 import { useSystem, utils } from '@ohif/core';
 import { useNavigate } from 'react-router-dom';
 import { useViewportGrid, StudyBrowser, Separator } from '@ohif/ui-next';
@@ -25,8 +25,58 @@ import { CallbackCustomization } from 'platform/core/src/types';
 import { type TabsProps } from '@ohif/core/src/utils/createStudyBrowserTabs';
 import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
 import { resolveThumbnailDetails } from './resolveThumbnailDetails';
+import { useCloseSidePanel } from '../../Components/SidePanelCloseContext';
 
 const { sortStudyInstances, formatDate, formatTime, createStudyBrowserTabs } = utils;
+
+function getDicomJsonViewerKind() {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const dicomJsonUrl = new URLSearchParams(window.location.search).get('url');
+    if (!dicomJsonUrl) {
+      return null;
+    }
+
+    const endpoint = new URL(dicomJsonUrl, window.location.origin);
+    if (/^\/Patient\/Ohif\/(?:Study|Studies)\/?$/i.test(endpoint.pathname)) {
+      return 'patient';
+    }
+    if (/^\/AdminPanel\/Ohif\/(?:Study|Studies)\/?$/i.test(endpoint.pathname)) {
+      return 'admin';
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function getDicomSeriesPresentation(displaySet, viewerKind) {
+  if (!displaySet) {
+    return null;
+  }
+
+  const modality = String(displaySet.Modality || '').toUpperCase();
+  if (modality === 'SR') {
+    return viewerKind === 'admin' ? 'sr' : null;
+  }
+
+  if (displaySet.unsupported || thumbnailNoImageModalities.includes(modality)) {
+    return null;
+  }
+
+  // DICOM JSON display sets expose their actual image instances here. A
+  // modality value alone is not enough to distinguish image series from
+  // other non-image objects such as presentation states.
+  if (!Array.isArray(displaySet.images) || displaySet.images.length === 0) {
+    return null;
+  }
+
+  return 'image';
+}
 
 /**
  * Study Browser component that displays and manages studies and their display sets
@@ -43,20 +93,26 @@ function PanelStudyBrowser({
   const { servicesManager, commandsManager, extensionManager } = useSystem();
   const { displaySetService, customizationService } = servicesManager.services;
   const navigate = useNavigate();
+  const closeSidePanel = useCloseSidePanel();
   const studyMode =
     (customizationService.getCustomization('studyBrowser.studyMode') as string) || 'all';
+  const dicomJsonViewerKind = getDicomJsonViewerKind();
 
   const internalImageViewer = useImageViewer();
   const StudyInstanceUIDs = internalImageViewer.StudyInstanceUIDs;
   const fetchedStudiesRef = useRef(new Set());
 
-  const [{ activeViewportId, viewports, isHangingProtocolLayout }] = useViewportGrid();
+  const [{ activeViewportId, viewports, isHangingProtocolLayout }, viewportGridService] =
+    useViewportGrid();
   const [activeTabName, setActiveTabName] = useState(studyMode);
   const [expandedStudyInstanceUIDs, setExpandedStudyInstanceUIDs] = useState(
-    studyMode === 'primary' && StudyInstanceUIDs.length > 0
-      ? [StudyInstanceUIDs[0]]
-      : [...StudyInstanceUIDs]
+    dicomJsonViewerKind
+      ? StudyInstanceUIDs.slice(0, 1)
+      : studyMode === 'primary' && StudyInstanceUIDs.length > 0
+        ? [StudyInstanceUIDs[0]]
+        : [...StudyInstanceUIDs]
   );
+  const dicomInitialStudyHandledRef = useRef(!dicomJsonViewerKind || StudyInstanceUIDs.length > 0);
   const [hasLoadedViewports, setHasLoadedViewports] = useState(false);
   const [studyDisplayList, setStudyDisplayList] = useState([]);
   const [displaySets, setDisplaySets] = useState([]);
@@ -67,8 +123,16 @@ function PanelStudyBrowser({
   const [viewPresets, setViewPresets] = useState(
     customizationService.getCustomization('studyBrowser.viewPresets')
   );
+  const lastPatientThumbnailSelectionRef = useRef({ displaySetInstanceUID: null, timestamp: 0 });
 
   const [actionIcons, setActionIcons] = useState(defaultActionIcons);
+
+  useEffect(() => {
+    if (dicomJsonViewerKind && !dicomInitialStudyHandledRef.current && StudyInstanceUIDs.length) {
+      dicomInitialStudyHandledRef.current = true;
+      setExpandedStudyInstanceUIDs(StudyInstanceUIDs.slice(0, 1));
+    }
+  }, [dicomJsonViewerKind, StudyInstanceUIDs]);
 
   // multiple can be true or false
   const updateActionIconValue = actionIcon => {
@@ -101,26 +165,58 @@ function PanelStudyBrowser({
       const sources = customizationService.getCustomization('studyBrowser.thumbnailDetailSources');
       const tests = customizationService.getCustomization('studyBrowser.thumbnailDetailTests');
 
-      return mapped.map(thumbnail => {
+      return mapped.flatMap(thumbnail => {
         const displaySet = displaySetService.getDisplaySetByUID(thumbnail.displaySetInstanceUID);
+        const presentation = dicomJsonViewerKind
+          ? getDicomSeriesPresentation(displaySet, dicomJsonViewerKind)
+          : null;
+
+        if (dicomJsonViewerKind && !presentation) {
+          return [];
+        }
+
         if (!displaySet) {
           // Leave `details` unset so the thumbnail keeps showing the series
           // number and instance count it was given.
-          return thumbnail;
+          return [thumbnail];
         }
-        return {
-          ...thumbnail,
-          details: resolveThumbnailDetails({
-            items,
-            displaySet,
-            sources,
-            tests,
-            formatters: { formatDate, formatTime },
-          }),
-        };
+
+        return [
+          {
+            ...thumbnail,
+            ...(presentation === 'image'
+              ? {
+                  componentType: 'thumbnail',
+                  children: !thumbnail.imageSrc ? (
+                    <Icons.SeriesPlaceholder className="text-muted-foreground h-[40px] w-[60px] opacity-50" />
+                  ) : undefined,
+                }
+              : {}),
+            ...(presentation === 'sr'
+              ? {
+                  componentType: 'thumbnailNoImage',
+                  messages: undefined,
+                  children: (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="border-primary text-primary rounded border px-2 py-1 text-xs font-bold">
+                        SR
+                      </span>
+                    </div>
+                  ),
+                }
+              : {}),
+            details: resolveThumbnailDetails({
+              items,
+              displaySet,
+              sources,
+              tests,
+              formatters: { formatDate, formatTime },
+            }),
+          },
+        ];
       });
     },
-    [mapDisplaySets, customizationService, displaySetService]
+    [mapDisplaySets, customizationService, displaySetService, dicomJsonViewerKind]
   );
 
   const onDoubleClickThumbnailHandler = useCallback(
@@ -155,6 +251,30 @@ function PanelStudyBrowser({
     ]
   );
 
+  const onPatientThumbnailClick = useCallback(
+    displaySetInstanceUID => {
+      if (!dicomJsonViewerKind || !activeViewportId || !displaySetInstanceUID) {
+        return;
+      }
+
+      const now = Date.now();
+      const previousSelection = lastPatientThumbnailSelectionRef.current;
+      if (
+        previousSelection.displaySetInstanceUID !== displaySetInstanceUID ||
+        now - previousSelection.timestamp > 400
+      ) {
+        lastPatientThumbnailSelectionRef.current = { displaySetInstanceUID, timestamp: now };
+        viewportGridService.setDisplaySetsForViewport({
+          viewportId: activeViewportId,
+          displaySetInstanceUIDs: [displaySetInstanceUID],
+        });
+      }
+
+      closeSidePanel();
+    },
+    [dicomJsonViewerKind, activeViewportId, viewportGridService, closeSidePanel]
+  );
+
   // ~~ studyDisplayList
   useEffect(() => {
     // Fetch all studies for the patient in each primary study
@@ -187,8 +307,14 @@ function PanelStudyBrowser({
           studyInstanceUid: qidoStudy.StudyInstanceUID,
           date: formatDate(qidoStudy.StudyDate) || '',
           description: qidoStudy.StudyDescription,
+          orderName:
+            qidoStudy.OrderName ||
+            qidoStudy.orderName ||
+            qidoStudy.RequestedProcedureDescription ||
+            qidoStudy.requestedProcedureDescription ||
+            '',
           modalities: qidoStudy.ModalitiesInStudy,
-          numInstances: Number(qidoStudy.NumInstances),
+          numInstances: Number(qidoStudy.NumInstances) || 0,
         };
       });
 
@@ -223,9 +349,14 @@ function PanelStudyBrowser({
 
     let currentDisplaySets = displaySetService.activeDisplaySets;
     // filter non based on the list of modalities that are supported by cornerstone
-    currentDisplaySets = currentDisplaySets.filter(
-      ds => !thumbnailNoImageModalities.includes(ds.Modality) || ds.thumbnailSrc === null
-    );
+    currentDisplaySets = currentDisplaySets.filter(ds => {
+      if (dicomJsonViewerKind) {
+        const displaySet = displaySetService.getDisplaySetByUID(ds.displaySetInstanceUID);
+        return getDicomSeriesPresentation(displaySet, dicomJsonViewerKind) === 'image';
+      }
+
+      return !thumbnailNoImageModalities.includes(ds.Modality) || ds.thumbnailSrc === null;
+    });
 
     if (!currentDisplaySets.length) {
       return;
@@ -248,7 +379,7 @@ function PanelStudyBrowser({
         thumbnailSrc = await displaySet.getThumbnailSrc({ getImageSrc });
       }
       if (!thumbnailSrc && imageId) {
-        const thumbnailSrc = await getImageSrc(imageId);
+        thumbnailSrc = await getImageSrc(imageId);
         displaySet.thumbnailSrc = thumbnailSrc;
       }
       newImageSrcEntry[dSet.displaySetInstanceUID] = thumbnailSrc;
@@ -257,7 +388,14 @@ function PanelStudyBrowser({
         return { ...prevState, ...newImageSrcEntry };
       });
     });
-  }, [displaySetService, dataSource, getImageSrc, activeViewportId, hasLoadedViewports]);
+  }, [
+    displaySetService,
+    dataSource,
+    getImageSrc,
+    activeViewportId,
+    hasLoadedViewports,
+    dicomJsonViewerKind,
+  ]);
 
   // ~~ displaySets
   useEffect(() => {
@@ -305,6 +443,12 @@ function PanelStudyBrowser({
           if (displaySet?.unsupported) {
             return;
           }
+          if (
+            dicomJsonViewerKind &&
+            getDicomSeriesPresentation(displaySet, dicomJsonViewerKind) !== 'image'
+          ) {
+            return;
+          }
           if (options?.madeInClient) {
             setJumpToDisplaySet(displaySetInstanceUID);
           }
@@ -338,7 +482,7 @@ function PanelStudyBrowser({
     return () => {
       SubscriptionDisplaySetsAdded.unsubscribe();
     };
-  }, [displaySetService, dataSource, getImageSrc, hasLoadedViewports]);
+  }, [displaySetService, dataSource, getImageSrc, hasLoadedViewports, dicomJsonViewerKind]);
 
   useEffect(() => {
     // TODO: Will this always hold _all_ the displaySets we care about?
@@ -452,19 +596,21 @@ function PanelStudyBrowser({
 
   return (
     <>
-      <>
-        <PanelStudyBrowserHeader
-          viewPresets={viewPresets}
-          updateViewPresetValue={updateViewPresetValue}
-          actionIcons={actionIcons}
-          updateActionIconValue={updateActionIconValue}
-        />
-        <Separator
-          orientation="horizontal"
-          className="bg-background"
-          thickness="2px"
-        />
-      </>
+      {!dicomJsonViewerKind && (
+        <>
+          <PanelStudyBrowserHeader
+            viewPresets={viewPresets}
+            updateViewPresetValue={updateViewPresetValue}
+            actionIcons={actionIcons}
+            updateActionIconValue={updateActionIconValue}
+          />
+          <Separator
+            orientation="horizontal"
+            className="bg-background"
+            thickness="2px"
+          />
+        </>
+      )}
 
       <StudyBrowser
         tabs={tabs}
@@ -476,11 +622,15 @@ function PanelStudyBrowser({
           setActiveTabName(clickedTabName);
         }}
         onClickUntrack={onClickUntrack}
-        onClickThumbnail={() => {}}
-        onDoubleClickThumbnail={onDoubleClickThumbnailHandler}
+        onClickThumbnail={onPatientThumbnailClick}
+        onDoubleClickThumbnail={
+          dicomJsonViewerKind ? onPatientThumbnailClick : onDoubleClickThumbnailHandler
+        }
         activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
         showSettings={actionIcons.find(icon => icon.id === 'settings')?.value}
         viewPresets={viewPresets}
+        singleColumnThumbnails={Boolean(dicomJsonViewerKind)}
+        showDicomStudySummary={Boolean(dicomJsonViewerKind)}
         ThumbnailMenuItems={MoreDropdownMenu({
           commandsManager,
           servicesManager,
@@ -510,6 +660,13 @@ function _mapDataSourceStudies(studies) {
       AccessionNumber: study.accession,
       StudyDate: study.date,
       StudyDescription: study.description,
+      OrderName:
+        study.orderName ||
+        study.OrderName ||
+        study.requestedProcedureDescription ||
+        study.RequestedProcedureDescription,
+      RequestedProcedureDescription:
+        study.requestedProcedureDescription || study.RequestedProcedureDescription,
       NumInstances: study.instances,
       ModalitiesInStudy: study.modalities,
       PatientID: study.mrn,

@@ -20,22 +20,35 @@ const StudyBrowser = ({
   servicesManager,
   showSettings,
   viewPresets,
+  singleColumnThumbnails = false,
+  showDicomStudySummary = false,
   ThumbnailMenuItems,
   StudyMenuItems,
 }: withAppTypes) => {
   const getTabContent = () => {
     const tabData = tabs.find(tab => tab.name === activeTabName);
-    const viewPreset = viewPresets
-      ? viewPresets.filter(preset => preset.selected)[0]?.id
-      : 'thumbnails';
+    const viewPreset = singleColumnThumbnails
+      ? 'thumbnails'
+      : viewPresets
+        ? viewPresets.filter(preset => preset.selected)[0]?.id
+        : 'thumbnails';
     return tabData?.studies?.map(
-      ({ studyInstanceUid, date, description, numInstances, modalities, displaySets }) => {
+      ({
+        studyInstanceUid,
+        date,
+        description,
+        orderName,
+        numInstances,
+        modalities,
+        displaySets,
+      }) => {
         const isExpanded = expandedStudyInstanceUIDs.includes(studyInstanceUid);
         return (
           <React.Fragment key={studyInstanceUid}>
             <StudyItem
               date={date}
               description={description}
+              orderName={orderName}
               numInstances={numInstances}
               isExpanded={isExpanded}
               displaySets={displaySets}
@@ -48,6 +61,8 @@ const StudyBrowser = ({
               activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
               data-cy="thumbnail-list"
               viewPreset={viewPreset}
+              singleColumnThumbnails={singleColumnThumbnails}
+              showDicomStudySummary={showDicomStudySummary}
               ThumbnailMenuItems={ThumbnailMenuItems}
               StudyMenuItems={StudyMenuItems}
               StudyInstanceUID={studyInstanceUid}
@@ -83,7 +98,5 @@ const StudyBrowser = ({
     </ScrollArea>
   );
 };
-
-
 
 export { StudyBrowser };
