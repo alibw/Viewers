@@ -587,8 +587,13 @@ const WADO_IMAGE_LOADER = {
       isDefaultValueSetForColumnCosine = true;
     }
 
-    const imagePositionPatient = toNumber(ImagePositionPatient) || [0, 0, 0];
-    if (!ImagePositionPatient) {
+    let imagePositionPatient = toNumber(ImagePositionPatient);
+    if (
+      !Array.isArray(imagePositionPatient) ||
+      imagePositionPatient.length !== 3 ||
+      !imagePositionPatient.every(Number.isFinite)
+    ) {
+      imagePositionPatient = [0, 0, 0];
       usingDefaultValues = true;
     }
 
