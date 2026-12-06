@@ -1,8 +1,6 @@
 import React from 'react';
-import { DicomMetadataStore, utils } from '@ohif/core';
-import { StudySummary } from '@ohif/ui-next';
-
-const { formatDate } = utils;
+import { DicomMetadataStore } from '@ohif/core';
+import { StudySummary, formatJalaliDicomDate } from '@ohif/ui-next';
 
 export function StudySummaryFromMetadata(props) {
   const { StudyInstanceUID } = props;
@@ -19,7 +17,7 @@ export function StudySummaryFromMetadata(props) {
 
   return (
     <StudySummary
-      date={formatDate(StudyDate)}
+      date={formatJalaliDicomDate(StudyDate)}
       description={StudyDescription}
     />
   );

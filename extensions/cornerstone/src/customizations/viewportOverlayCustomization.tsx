@@ -1,4 +1,4 @@
-import { formatHijriDicomDate } from '@ohif/ui-next';
+import { formatJalaliDicomDate } from '@ohif/ui-next';
 
 export default {
   'viewportOverlay.topLeft': [
@@ -8,7 +8,7 @@ export default {
       label: '',
       title: 'Study date',
       condition: ({ referenceInstance }) => referenceInstance?.StudyDate,
-      contentF: ({ referenceInstance }) => formatHijriDicomDate(referenceInstance.StudyDate),
+      contentF: ({ referenceInstance }) => formatJalaliDicomDate(referenceInstance.StudyDate),
     },
     {
       id: 'SeriesDescription',

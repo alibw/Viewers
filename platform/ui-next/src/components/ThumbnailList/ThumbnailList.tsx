@@ -33,7 +33,7 @@ const ThumbnailList = ({
         {thumbnailItems.length > 0 && (
           <div
             id="ohif-thumbnail-list"
-            className="bg-background grid grid-cols-[repeat(auto-fit,_minmax(0,135px))] place-items-start gap-[4px]"
+            className="bg-background grid grid-cols-[135px] place-items-start gap-[4px]"
           >
             {thumbnailItems.map(item => {
               const { displaySetInstanceUID, componentType, numInstances, ...rest } = item;
@@ -49,8 +49,11 @@ const ThumbnailList = ({
                   thumbnailType={componentType}
                   viewPreset="thumbnails"
                   onClick={onThumbnailClick.bind(null, displaySetInstanceUID)}
-                  onDoubleClick={onThumbnailDoubleClick.bind(null, displaySetInstanceUID)}
-                  onClickUntrack={onClickUntrack.bind(null, displaySetInstanceUID)}
+                  onDoubleClick={onThumbnailDoubleClick?.bind(null, displaySetInstanceUID)}
+                  onClickUntrack={event => {
+                    event.stopPropagation();
+                    onClickUntrack(displaySetInstanceUID);
+                  }}
                   ThumbnailMenuItems={ThumbnailMenuItems}
                 />
               );
@@ -76,8 +79,11 @@ const ThumbnailList = ({
                   thumbnailType={componentType}
                   viewPreset="list"
                   onClick={onThumbnailClick.bind(null, displaySetInstanceUID)}
-                  onDoubleClick={onThumbnailDoubleClick.bind(null, displaySetInstanceUID)}
-                  onClickUntrack={onClickUntrack.bind(null, displaySetInstanceUID)}
+                  onDoubleClick={onThumbnailDoubleClick?.bind(null, displaySetInstanceUID)}
+                  onClickUntrack={event => {
+                    event.stopPropagation();
+                    onClickUntrack(displaySetInstanceUID);
+                  }}
                   ThumbnailMenuItems={ThumbnailMenuItems}
                 />
               );

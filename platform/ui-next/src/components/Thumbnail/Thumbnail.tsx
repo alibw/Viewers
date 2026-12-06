@@ -328,7 +328,7 @@ const Thumbnail = ({
       data-series={seriesNumber}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      onTouchEnd={handleTouchEnd}
+      onTouchEnd={onDoubleClick ? handleTouchEnd : undefined}
       role={isDraggable ? 'button' : undefined}
     >
       {isDraggable ? (

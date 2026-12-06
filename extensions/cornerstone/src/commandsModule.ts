@@ -1241,6 +1241,27 @@ function commandsModule({
         bindings,
       });
     },
+    downloadViewportJpg: () => {
+      const canvas = _resolveViewport()?.element.querySelector('canvas');
+
+      try {
+        if (canvas?.width && canvas.height) {
+          const url = canvas.toDataURL('image/jpeg', 1);
+          if (url.startsWith('data:image/jpeg;')) {
+            utils.downloadUrl(url, { filename: 'viewport.jpg' });
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn('Could not export viewport as JPG', error);
+      }
+
+      uiNotificationService.show({
+        title: i18n.t('Tools:Download Image'),
+        message: i18n.t('Tools:Image cannot be downloaded'),
+        type: 'error',
+      });
+    },
     // capture viewport
     showDownloadViewportModal: () => {
       const { activeViewportId } = viewportGridService.getState();
@@ -2691,6 +2712,9 @@ function commandsModule({
     },
     jumpToImage: {
       commandFn: actions.jumpToImage,
+    },
+    downloadViewportJpg: {
+      commandFn: actions.downloadViewportJpg,
     },
     showDownloadViewportModal: {
       commandFn: actions.showDownloadViewportModal,

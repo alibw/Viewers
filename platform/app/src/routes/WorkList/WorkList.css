@@ -5,8 +5,25 @@
   --worklist-border: #242429;
   --worklist-accent: #08addb;
   --worklist-link: #86cfff;
+  --worklist-text: #e4e7ed;
+  --worklist-header: #37373f;
+  --worklist-cell-text: #d9dce4;
+  --worklist-resize-handle: #222227;
   background: var(--worklist-page);
-  color: #e4e7ed;
+  color: var(--worklist-text);
+}
+
+.theme-worklist .ohif-worklist-theme {
+  --worklist-page: hsl(var(--background));
+  --worklist-row: hsl(var(--card));
+  --worklist-row-alt: hsl(var(--secondary));
+  --worklist-border: hsl(var(--border));
+  --worklist-accent: hsl(var(--primary));
+  --worklist-link: hsl(var(--highlight));
+  --worklist-text: hsl(var(--foreground));
+  --worklist-header: hsl(var(--popover));
+  --worklist-cell-text: hsl(var(--card-foreground));
+  --worklist-resize-handle: hsl(var(--muted));
 }
 
 .ohif-worklist-theme [data-panel-group] {
@@ -20,7 +37,7 @@
 }
 
 .ohif-worklist-theme table {
-  color: #e4e7ed;
+  color: var(--worklist-text);
   font-size: 12px;
 }
 
@@ -32,7 +49,7 @@
   height: 29px;
   padding: 3px 5px;
   color: #e8eaf0;
-  background: #37373f;
+  background: var(--worklist-header);
   border-right: 1px solid var(--worklist-border);
   border-bottom: 1px solid var(--worklist-border);
   white-space: nowrap;
@@ -41,7 +58,7 @@
 .ohif-worklist-theme td {
   height: 29px;
   padding: 3px 5px;
-  color: #d9dce4;
+  color: var(--worklist-cell-text);
   border-right: 1px solid var(--worklist-border);
   border-bottom: 1px solid var(--worklist-border);
 }
@@ -78,5 +95,5 @@
 }
 
 .ohif-worklist-theme [data-resize-handle] {
-  background: #222227;
+  background: var(--worklist-resize-handle);
 }

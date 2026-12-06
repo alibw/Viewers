@@ -139,13 +139,24 @@ const OHIFCornerstoneViewport = React.memo(
         return;
       }
 
-      const resizeObserver = new ResizeObserver(onResize);
+      let resizeFrame: number | undefined;
+      const resizeObserver = new ResizeObserver(entries => {
+        if (resizeFrame !== undefined) {
+          cancelAnimationFrame(resizeFrame);
+        }
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = undefined;
+          onResize(entries);
+        });
+      });
       resizeObserver.observe(element);
 
       // Cleanup function
       return () => {
-        resizeObserver.unobserve(element);
         resizeObserver.disconnect();
+        if (resizeFrame !== undefined) {
+          cancelAnimationFrame(resizeFrame);
+        }
       };
     }, [onResize]);
 

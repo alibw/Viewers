@@ -18,17 +18,10 @@ export default function init({
   commandsManager,
   hotkeysManager,
   serviceProvidersManager,
-  appConfig,
 }: withAppTypes): void {
-  const hasThemeModule =
-    Array.isArray(appConfig.customizationService) &&
-    appConfig.customizationService.some(
-      ref => typeof ref === 'string' && ref.includes('customizationModule.theme')
-    );
-
-  if (hasThemeModule) {
-    serviceProvidersManager.registerProvider('activeTheme', ActiveThemeProvider);
-  }
+  // Keep the active theme provider in the app-level tree for every route,
+  // including study workspaces and configs that do not expose the appearance UI.
+  serviceProvidersManager.registerProvider('activeTheme', ActiveThemeProvider);
   const { toolbarService, cineService, viewportGridService } = servicesManager.services;
 
   toolbarService.registerEventForToolbarUpdate(cineService, [

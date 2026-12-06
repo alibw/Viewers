@@ -11,6 +11,10 @@ import DocCardList from '@theme/DocCardList';
 
 This guide covers changes when upgrading from OHIF version 3.13 to version 3.14.
 
+- **Toolbar split buttons**: `ToolButtonListDropDown` accepts optional `triggerLabel`
+  and `disabled` props to name and disable the arrow button. Existing callers
+  do not need to change.
+
 - **[React 19](./react-19.md)** — the monorepo moves to **React 19.2.7**.
   `@ohif/ui-next` now declares react/react-dom as `peerDependencies`, so
   consuming applications must supply React 19, and extensions and modes require

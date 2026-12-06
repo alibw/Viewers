@@ -163,7 +163,9 @@ const useResizablePanels = (
 
     // This observer kicks in when the ViewportLayout resizable panel group
     // component is resized. This typically occurs when the browser window resizes.
-    const observer = new ResizeObserver(() => {
+    let resizeFrame: number | undefined;
+    const updatePanelSizes = () => {
+      resizeFrame = undefined;
       const minimumLeftSize = getPercentageSize(
         panelGroupDefinition.left.minimumExpandedOffsetWidth
       );
@@ -180,12 +182,20 @@ const useResizablePanels = (
       setRightResizePanelCollapsedSize(
         getPercentageSize(panelGroupDefinition.right.collapsedOffsetWidth)
       );
+    };
+    const observer = new ResizeObserver(() => {
+      if (resizeFrame === undefined) {
+        resizeFrame = requestAnimationFrame(updatePanelSizes);
+      }
     });
 
     observer.observe(resizablePanelGroupElemRef.current);
 
     return () => {
       observer.disconnect();
+      if (resizeFrame !== undefined) {
+        cancelAnimationFrame(resizeFrame);
+      }
     };
   }, [
     leftPanelExpandedWidth,

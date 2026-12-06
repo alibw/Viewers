@@ -13,14 +13,15 @@
 // narrowing it needs runtime bisection, not reading.
 'use no memo';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import { useImageViewer } from '@ohif/ui-next';
 import { useSystem, utils } from '@ohif/core';
 import { useNavigate } from 'react-router-dom';
-import { useViewportGrid, StudyBrowser, Separator } from '@ohif/ui-next';
+import { useViewportGrid, StudyBrowser, Separator, formatJalaliDicomDate } from '@ohif/ui-next';
 import { PanelStudyBrowserHeader } from './PanelStudyBrowserHeader';
 import { defaultActionIcons } from './constants';
 import MoreDropdownMenu from '../../Components/MoreDropdownMenu';
+import { CloseLeftPanelContext } from '../../Components/SidePanelWithServices';
 import { CallbackCustomization } from 'platform/core/src/types';
 import { type TabsProps } from '@ohif/core/src/utils/createStudyBrowserTabs';
 import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
@@ -43,6 +44,7 @@ function PanelStudyBrowser({
   const { servicesManager, commandsManager, extensionManager } = useSystem();
   const { displaySetService, customizationService } = servicesManager.services;
   const navigate = useNavigate();
+  const closeLeftPanel = useContext(CloseLeftPanelContext);
   const studyMode =
     (customizationService.getCustomization('studyBrowser.studyMode') as string) || 'all';
 
@@ -51,6 +53,7 @@ function PanelStudyBrowser({
   const fetchedStudiesRef = useRef(new Set());
 
   const [{ activeViewportId, viewports, isHangingProtocolLayout }] = useViewportGrid();
+  const pendingSelection = useRef<{ viewportId: string; displaySetInstanceUID: string } | null>(null);
   const [activeTabName, setActiveTabName] = useState(studyMode);
   const [expandedStudyInstanceUIDs, setExpandedStudyInstanceUIDs] = useState(
     studyMode === 'primary' && StudyInstanceUIDs.length > 0
@@ -96,7 +99,9 @@ function PanelStudyBrowser({
   // measurement tracking one does - gets it too.
   const mapDisplaySetsWithState = useCallback(
     (displaySetsToMap, ...args) => {
-      const mapped = mapDisplaySets(displaySetsToMap, ...args);
+      const mapped = mapDisplaySets(displaySetsToMap, ...args).filter(
+        thumbnail => thumbnail.componentType !== 'thumbnailNoImage'
+      );
       const items = customizationService.getCustomization('studyBrowser.thumbnailDetails');
       const sources = customizationService.getCustomization('studyBrowser.thumbnailDetailSources');
       const tests = customizationService.getCustomization('studyBrowser.thumbnailDetailTests');
@@ -115,7 +120,7 @@ function PanelStudyBrowser({
             displaySet,
             sources,
             tests,
-            formatters: { formatDate, formatTime },
+            formatters: { formatDate: formatJalaliDicomDate, formatTime },
           }),
         };
       });
@@ -123,8 +128,12 @@ function PanelStudyBrowser({
     [mapDisplaySets, customizationService, displaySetService]
   );
 
-  const onDoubleClickThumbnailHandler = useCallback(
+  const onClickThumbnail = useCallback(
     async displaySetInstanceUID => {
+      if (!activeViewportId) {
+        return;
+      }
+
       const customHandler = customizationService.getCustomization(
         'studyBrowser.thumbnailDoubleClickCallback'
       ) as CallbackCustomization;
@@ -137,7 +146,8 @@ function PanelStudyBrowser({
         appConfig: extensionManager.appConfig,
       };
 
-      const handlers = customHandler?.callbacks.map(callback => callback(setupArgs));
+      pendingSelection.current = { viewportId: activeViewportId, displaySetInstanceUID };
+      const handlers = customHandler?.callbacks.map(callback => callback(setupArgs)) ?? [];
 
       for (const handler of handlers) {
         await handler(displaySetInstanceUID);
@@ -154,6 +164,19 @@ function PanelStudyBrowser({
       onDoubleClickThumbnailHandlerCallBack,
     ]
   );
+
+  useEffect(() => {
+    const selection = pendingSelection.current;
+    if (
+      selection &&
+      viewports
+        .get(selection.viewportId)
+        ?.displaySetInstanceUIDs?.includes(selection.displaySetInstanceUID)
+    ) {
+      pendingSelection.current = null;
+      closeLeftPanel?.();
+    }
+  }, [viewports, closeLeftPanel]);
 
   // ~~ studyDisplayList
   useEffect(() => {
@@ -186,6 +209,7 @@ function PanelStudyBrowser({
         return {
           studyInstanceUid: qidoStudy.StudyInstanceUID,
           date: formatDate(qidoStudy.StudyDate) || '',
+          displayDate: formatJalaliDicomDate(qidoStudy.StudyDate),
           description: qidoStudy.StudyDescription,
           modalities: qidoStudy.ModalitiesInStudy,
           numInstances: Number(qidoStudy.NumInstances),
@@ -392,7 +416,10 @@ function PanelStudyBrowser({
     mapDisplaySetsWithState,
   ]);
 
-  const tabs = createStudyBrowserTabs(StudyInstanceUIDs, studyDisplayList, displaySets);
+  const tabs = createStudyBrowserTabs(StudyInstanceUIDs, studyDisplayList, displaySets).map(tab => ({
+    ...tab,
+    studies: tab.studies.map(study => ({ ...study, date: study.displayDate || study.date })),
+  }));
 
   // TODO: Should not fire this on "close"
   function _handleStudyClick(StudyInstanceUID) {
@@ -476,8 +503,7 @@ function PanelStudyBrowser({
           setActiveTabName(clickedTabName);
         }}
         onClickUntrack={onClickUntrack}
-        onClickThumbnail={() => {}}
-        onDoubleClickThumbnail={onDoubleClickThumbnailHandler}
+        onClickThumbnail={onClickThumbnail}
         activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
         showSettings={actionIcons.find(icon => icon.id === 'settings')?.value}
         viewPresets={viewPresets}
@@ -539,7 +565,7 @@ function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcM
         description: ds.SeriesDescription || '',
         seriesNumber: ds.SeriesNumber,
         modality: ds.Modality,
-        seriesDate: formatDate(ds.SeriesDate),
+        seriesDate: formatJalaliDicomDate(ds.SeriesDate),
         numInstances: ds.numImageFrames ?? ds.instances?.length,
         loadingProgress,
         countIcon: ds.countIcon,

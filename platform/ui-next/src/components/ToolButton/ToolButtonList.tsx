@@ -93,12 +93,16 @@ ToolButtonListDefault.displayName = 'ToolButtonListDefault';
 interface ToolButtonListDropDownProps {
   children: React.ReactNode;
   className?: string;
+  disabled?: boolean;
+  triggerLabel?: string;
   ref?: React.Ref<HTMLDivElement>;
 }
 
 const ToolButtonListDropDown = ({
   children,
   className,
+  disabled,
+  triggerLabel,
   ref,
   ...props
 }: ToolButtonListDropDownProps) => (
@@ -107,6 +111,8 @@ const ToolButtonListDropDown = ({
       <Button
         variant="ghost"
         size="icon"
+        aria-label={triggerLabel}
+        disabled={disabled}
         className={cn(
           'text-foreground/80 hover:bg-background hover:text-highlight border-primary',
           'inline-flex h-10 w-5 items-center justify-center',

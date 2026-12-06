@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 
-import { InvestigationalUseDialog } from '@ohif/ui-next';
 import { HangingProtocolService, CommandsManager } from '@ohif/core';
 import { useAppConfig } from '@state';
 import ViewerHeader from './ViewerHeader';
@@ -42,6 +41,8 @@ function ViewerLayout({
   const [hasLeftPanels, setHasLeftPanels] = useState(hasPanels('left'));
   const [leftPanelClosedState, setLeftPanelClosed] = useState(leftPanelClosed);
   const [rightPanelClosedState, setRightPanelClosed] = useState(rightPanelClosed);
+  const leftPanels = panelService.getPanels('left');
+  const hasOnlyStudyBrowser = leftPanels.length === 1 && leftPanels[0].name === 'seriesList';
 
   const [
     leftPanelProps,
@@ -58,7 +59,8 @@ function ViewerLayout({
     setRightPanelClosed,
     hasLeftPanels,
     hasRightPanels,
-    leftPanelInitialExpandedWidth,
+    leftPanelInitialExpandedWidth ??
+      (hasOnlyStudyBrowser ? (leftPanelMinimumExpandedWidth ?? 145) : undefined),
     rightPanelInitialExpandedWidth,
     leftPanelMinimumExpandedWidth,
     rightPanelMinimumExpandedWidth
@@ -80,10 +82,12 @@ function ViewerLayout({
   useEffect(() => {
     document.body.classList.add('bg-background');
     document.body.classList.add('overflow-hidden');
+    document.body.classList.add('ohif-study-viewer');
 
     return () => {
       document.body.classList.remove('bg-background');
       document.body.classList.remove('overflow-hidden');
+      document.body.classList.remove('ohif-study-viewer');
     };
   }, []);
 
@@ -217,7 +221,6 @@ function ViewerLayout({
         </React.Fragment>
       </div>
       <Onboarding tours={customizationService.getCustomization('ohif.tours')} />
-      <InvestigationalUseDialog dialogConfiguration={appConfig?.investigationalUseDialog} />
     </div>
   );
 }

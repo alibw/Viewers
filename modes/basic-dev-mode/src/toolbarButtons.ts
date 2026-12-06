@@ -131,12 +131,11 @@ const toolbarButtons: Button[] = [
   },
   {
     id: 'Capture',
-    uiType: 'ohif.toolButton',
+    uiType: 'ohif.viewportDownload',
     props: {
-      icon: 'tool-capture',
-      label: i18n.t('Buttons:Capture'),
-      tooltip: i18n.t('Buttons:Capture'),
-      commands: 'showDownloadViewportModal',
+      icon: 'Download',
+      label: i18n.t('Tools:Download Image'),
+      commands: 'downloadViewportJpg',
       evaluate: [
         'evaluate.action',
         {

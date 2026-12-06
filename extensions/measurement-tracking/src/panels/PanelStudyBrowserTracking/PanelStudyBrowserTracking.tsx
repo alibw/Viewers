@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useSystem } from '@ohif/core';
+import { formatJalaliDicomDate } from '@ohif/ui-next';
 import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
 import PanelStudyBrowser from '@ohif/extension-default/src/Panels/StudyBrowser/PanelStudyBrowser';
 import { UntrackSeriesModal } from './untrackSeriesModal';
@@ -92,7 +93,7 @@ export default function PanelStudyBrowserTracking({
           description: ds.SeriesDescription || '',
           seriesNumber: ds.SeriesNumber,
           modality: ds.Modality,
-          seriesDate: ds.SeriesDate ? new Date(ds.SeriesDate).toLocaleDateString() : '',
+          seriesDate: formatJalaliDicomDate(ds.SeriesDate),
           numInstances: ds.numImageFrames ?? ds.instances?.length,
           loadingProgress,
           countIcon: ds.countIcon,
