@@ -105,10 +105,7 @@ export default function WorkList({
   }, [customizedColumns]);
 
   const logoComponent = appConfig?.whiteLabeling?.createLogoComponentFn?.(React) ?? (
-    <Icons.OHIFLogoHorizontal
-      aria-label="OHIF logo"
-      className="h-[22px] w-[232px]"
-    />
+    <Icons.RTILogo className="h-8 w-auto" />
   );
 
   const toolbarActions = useWorkListToolbarActions(

@@ -263,7 +263,7 @@ export const basicLayout = {
     // before the sidebars resolve.
     leftPanels: [ohif.thumbnailList],
     leftPanelResizable: true,
-    rightPanels: [cornerstone.segmentation, cornerstone.measurements],
+    rightPanels: [],
     rightPanelClosed: true,
     rightPanelResizable: true,
     viewports: [

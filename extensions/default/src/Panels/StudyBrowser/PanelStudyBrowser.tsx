@@ -17,9 +17,7 @@ import React, { useState, useEffect, useCallback, useRef, useContext } from 'rea
 import { useImageViewer } from '@ohif/ui-next';
 import { useSystem, utils } from '@ohif/core';
 import { useNavigate } from 'react-router-dom';
-import { useViewportGrid, StudyBrowser, Separator, formatJalaliDicomDate } from '@ohif/ui-next';
-import { PanelStudyBrowserHeader } from './PanelStudyBrowserHeader';
-import { defaultActionIcons } from './constants';
+import { useViewportGrid, StudyBrowser, formatJalaliDicomDate } from '@ohif/ui-next';
 import MoreDropdownMenu from '../../Components/MoreDropdownMenu';
 import { CloseLeftPanelContext } from '../../Components/SidePanelWithServices';
 import { CallbackCustomization } from 'platform/core/src/types';
@@ -67,30 +65,9 @@ function PanelStudyBrowser({
   const [thumbnailImageSrcMap, setThumbnailImageSrcMap] = useState({});
   const [jumpToDisplaySet, setJumpToDisplaySet] = useState(null);
 
-  const [viewPresets, setViewPresets] = useState(
+  const [viewPresets] = useState(
     customizationService.getCustomization('studyBrowser.viewPresets')
   );
-
-  const [actionIcons, setActionIcons] = useState(defaultActionIcons);
-
-  // multiple can be true or false
-  const updateActionIconValue = actionIcon => {
-    actionIcon.value = !actionIcon.value;
-    const newActionIcons = [...actionIcons];
-    setActionIcons(newActionIcons);
-  };
-
-  // only one is true at a time
-  const updateViewPresetValue = viewPreset => {
-    if (!viewPreset) {
-      return;
-    }
-    const newViewPresets = viewPresets.map(preset => {
-      preset.selected = preset.id === viewPreset.id;
-      return preset;
-    });
-    setViewPresets(newViewPresets);
-  };
 
   const mapDisplaySets = customMapDisplaySets || _mapDisplaySets;
 
@@ -479,33 +456,15 @@ function PanelStudyBrowser({
 
   return (
     <>
-      <>
-        <PanelStudyBrowserHeader
-          viewPresets={viewPresets}
-          updateViewPresetValue={updateViewPresetValue}
-          actionIcons={actionIcons}
-          updateActionIconValue={updateActionIconValue}
-        />
-        <Separator
-          orientation="horizontal"
-          className="bg-background"
-          thickness="2px"
-        />
-      </>
-
       <StudyBrowser
         tabs={tabs}
         servicesManager={servicesManager}
         activeTabName={activeTabName}
         expandedStudyInstanceUIDs={expandedStudyInstanceUIDs}
         onClickStudy={_handleStudyClick}
-        onClickTab={clickedTabName => {
-          setActiveTabName(clickedTabName);
-        }}
         onClickUntrack={onClickUntrack}
         onClickThumbnail={onClickThumbnail}
         activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
-        showSettings={actionIcons.find(icon => icon.id === 'settings')?.value}
         viewPresets={viewPresets}
         ThumbnailMenuItems={MoreDropdownMenu({
           commandsManager,

@@ -39,6 +39,13 @@ const toolbarButtons: Button[] = [
     },
   },
   {
+    id: 'NavigationTools',
+    uiType: 'ohif.toolButtonList',
+    props: {
+      buttonSection: true,
+    },
+  },
+  {
     id: 'AdvancedRenderingControls',
     uiType: 'ohif.advancedRenderingControls',
     props: {
@@ -717,15 +724,11 @@ const toolbarButtons: Button[] = [
  */
 export const toolbarSections = {
   [TOOLBAR_SECTIONS.primary]: [
-    'MeasurementTools',
+    'Length',
+    'NavigationTools',
     'Zoom',
-    'Pan',
-    'TrackballRotate',
-    'WindowLevel',
     'Capture',
-    'Layout',
-    'Crosshairs',
-    'MoreTools',
+    'Reset',
   ],
 
   [TOOLBAR_SECTIONS.viewportActionMenu.topLeft]: ['orientationMenu', 'dataOverlayMenu'],
@@ -760,17 +763,16 @@ export const toolbarSections = {
     'LivewireContour',
   ],
 
+  NavigationTools: ['StackScroll', 'Cine', 'Pan'],
+
   MoreTools: [
-    'Reset',
     'rotate-right',
     'flipHorizontal',
     'ImageSliceSync',
     'ReferenceLines',
     'ImageOverlayViewer',
-    'StackScroll',
     'invert',
     'Probe',
-    'Cine',
     'Angle',
     'CobbAngle',
     'Magnify',

@@ -1,5 +1,4 @@
 import React from 'react';
-import classnames from 'classnames';
 import { ThumbnailList } from '../ThumbnailList';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../Accordion';
@@ -34,39 +33,27 @@ const StudyItem = ({
       defaultValue={isActive ? 'study-item' : undefined}
     >
       <AccordionItem value="study-item">
-        <AccordionTrigger className={classnames('hover:bg-accent bg-popover group w-full rounded')}>
-          <div className="flex h-[40px] w-full flex-row overflow-hidden">
-            <div className="flex w-full flex-row items-center justify-between">
-              <div className="flex min-w-0 flex-col items-start text-[13px]">
-                <Tooltip>
-                  <TooltipContent>{date}</TooltipContent>
-                  <TooltipTrigger
-                    className="w-full"
-                    asChild
-                  >
-                    <div className="text-foreground h-[18px] w-full max-w-[160px] overflow-hidden truncate whitespace-nowrap text-left">
-                      {date}
-                    </div>
-                  </TooltipTrigger>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipContent>{description}</TooltipContent>
-                  <TooltipTrigger
-                    className="w-full"
-                    asChild
-                  >
-                    <div className="text-muted-foreground h-[18px] w-full overflow-hidden truncate whitespace-nowrap text-left">
-                      {description}
-                    </div>
-                  </TooltipTrigger>
-                </Tooltip>
-              </div>
-              <div className="text-muted-foreground flex flex-col items-end pl-[10px] text-[12px]">
-                <div className="max-w-[150px] overflow-hidden text-ellipsis">{modalities}</div>
-                <div>{numInstances}</div>
-              </div>
+        <AccordionTrigger className="hover:bg-accent bg-popover group w-full min-w-0 rounded">
+          <div className="flex min-w-0 flex-1 flex-col text-left [overflow-wrap:anywhere]">
+            <div className="flex flex-col text-[13px] leading-[18px]">
+              <Tooltip>
+                <TooltipContent>{date}</TooltipContent>
+                <TooltipTrigger asChild>
+                  <div className="text-foreground">{date}</div>
+                </TooltipTrigger>
+              </Tooltip>
+              <Tooltip>
+                <TooltipContent>{description}</TooltipContent>
+                <TooltipTrigger asChild>
+                  <div className="text-muted-foreground">{description}</div>
+                </TooltipTrigger>
+              </Tooltip>
+            </div>
+            <div className="text-muted-foreground text-[12px]">{modalities}</div>
+            <div className="flex items-center justify-between text-[12px]">
+              <div className="text-muted-foreground">{numInstances}</div>
               {StudyMenuItems && (
-                <div className="ml-2 flex items-center">
+                <div className="flex shrink-0 items-center">
                   <StudyMenuItems StudyInstanceUID={StudyInstanceUID} />
                 </div>
               )}

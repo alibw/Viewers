@@ -1,38 +1,19 @@
 import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { Header, useModal } from '@ohif/ui-next';
 import { useSystem } from '@ohif/core';
 import { Toolbar } from '../Toolbar/Toolbar';
-import { preserveQueryParameters } from '@ohif/app';
 import { Types } from '@ohif/core';
 
+const hiddenButtonIds = new Set(['Pan', 'TrackballRotate', 'Layout', 'Crosshairs']);
+
 function ViewerHeader({ appConfig }: withAppTypes<{ appConfig: AppTypes.Config }>) {
-  const { servicesManager, extensionManager } = useSystem();
+  const { servicesManager } = useSystem();
   const { customizationService } = servicesManager.services;
 
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const onClickReturnButton = () => {
-    const { pathname } = location;
-    const dataSourceIdx = pathname.indexOf('/', 1);
-
-    const dataSourceName = pathname.substring(dataSourceIdx + 1);
-    const existingDataSource = extensionManager.getDataSources(dataSourceName);
-
-    const searchQuery = new URLSearchParams();
-    if (dataSourceIdx !== -1 && existingDataSource) {
-      searchQuery.append('datasources', pathname.substring(dataSourceIdx + 1));
-    }
-    preserveQueryParameters(searchQuery, customizationService);
-
-    navigate({
-      pathname: '/',
-      search: decodeURIComponent(searchQuery.toString()),
-    });
-  };
 
   const { t } = useTranslation();
   const { show } = useModal();
@@ -48,12 +29,6 @@ function ViewerHeader({ appConfig }: withAppTypes<{ appConfig: AppTypes.Config }
   const UserPreferencesModal = customizationService.getCustomization(
     'ohif.userPreferencesModal'
   ) as Types.MenuComponentCustomization;
-
-  // Whatever fills the right side of the menu bar, in order: undo/redo then
-  // patient info by default. Each item is rendered as a component, so it can
-  // bring its own hooks, and reordering the list reorders the header.
-  const rightSideItems =
-    customizationService.getCustomization('ohif.headerRightSide')?.items ?? [];
 
   const menuOptions = [
     {
@@ -105,17 +80,20 @@ function ViewerHeader({ appConfig }: withAppTypes<{ appConfig: AppTypes.Config }
   return (
     <Header
       menuOptions={menuOptions}
-      isReturnEnabled={!!appConfig.showStudyList}
-      onClickReturnButton={onClickReturnButton}
+      isReturnEnabled={false}
       WhiteLabeling={appConfig.whiteLabeling}
-      Secondary={<Toolbar buttonSection="secondary" />}
-      RightSide={rightSideItems.map((Item, index) => (
-        // The list is static per configuration, so the index is a stable key.
-        <Item key={index} />
-      ))}
+      Secondary={
+        <Toolbar
+          buttonSection="secondary"
+          hiddenButtonIds={hiddenButtonIds}
+        />
+      }
     >
       <div className="relative flex justify-center gap-[4px]">
-        <Toolbar buttonSection="primary" />
+        <Toolbar
+          buttonSection="primary"
+          hiddenButtonIds={hiddenButtonIds}
+        />
       </div>
     </Header>
   );

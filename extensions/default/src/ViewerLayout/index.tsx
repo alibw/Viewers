@@ -4,10 +4,8 @@ import { HangingProtocolService, CommandsManager } from '@ohif/core';
 import { useAppConfig } from '@state';
 import ViewerHeader from './ViewerHeader';
 import SidePanelWithServices from '../Components/SidePanelWithServices';
-import { Onboarding, ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ohif/ui-next';
+import { Onboarding, ResizablePanelGroup, ResizablePanel } from '@ohif/ui-next';
 import useResizablePanels from './ResizablePanelsHook';
-
-const resizableHandleClassName = 'mt-[1px] bg-background';
 
 function ViewerLayout({
   // From Extension Module Params
@@ -20,8 +18,6 @@ function ViewerLayout({
   ViewportGridComp,
   leftPanelClosed = false,
   rightPanelClosed = false,
-  leftPanelResizable = false,
-  rightPanelResizable = false,
   leftPanelInitialExpandedWidth,
   rightPanelInitialExpandedWidth,
   leftPanelMinimumExpandedWidth,
@@ -37,22 +33,14 @@ function ViewerLayout({
     [panelService]
   );
 
-  const [hasRightPanels, setHasRightPanels] = useState(hasPanels('right'));
+  const hasRightPanels = false;
   const [hasLeftPanels, setHasLeftPanels] = useState(hasPanels('left'));
   const [leftPanelClosedState, setLeftPanelClosed] = useState(leftPanelClosed);
-  const [rightPanelClosedState, setRightPanelClosed] = useState(rightPanelClosed);
+  const [, setRightPanelClosed] = useState(rightPanelClosed);
   const leftPanels = panelService.getPanels('left');
   const hasOnlyStudyBrowser = leftPanels.length === 1 && leftPanels[0].name === 'seriesList';
 
-  const [
-    leftPanelProps,
-    rightPanelProps,
-    resizablePanelGroupProps,
-    resizableLeftPanelProps,
-    resizableViewportGridPanelProps,
-    resizableRightPanelProps,
-    onHandleDragging,
-  ] = useResizablePanels(
+  const resizablePanels = useResizablePanels(
     leftPanelClosed,
     setLeftPanelClosed,
     rightPanelClosed,
@@ -65,6 +53,13 @@ function ViewerLayout({
     leftPanelMinimumExpandedWidth,
     rightPanelMinimumExpandedWidth
   );
+  const [
+    leftPanelProps,
+    ,
+    resizablePanelGroupProps,
+    resizableLeftPanelProps,
+    resizableViewportGridPanelProps,
+  ] = resizablePanels;
 
   const handleMouseEnter = () => {
     (document.activeElement as HTMLElement)?.blur();
@@ -135,12 +130,8 @@ function ViewerLayout({
       panelService.EVENTS.PANELS_CHANGED,
       ({ options }) => {
         setHasLeftPanels(hasPanels('left'));
-        setHasRightPanels(hasPanels('right'));
         if (options?.leftPanelClosed !== undefined) {
           setLeftPanelClosed(options.leftPanelClosed);
-        }
-        if (options?.rightPanelClosed !== undefined) {
-          setRightPanelClosed(options.rightPanelClosed);
         }
       }
     );
@@ -169,21 +160,14 @@ function ViewerLayout({
           <ResizablePanelGroup {...resizablePanelGroupProps}>
             {/* LEFT SIDEPANELS */}
             {hasLeftPanels ? (
-              <>
-                <ResizablePanel {...resizableLeftPanelProps}>
-                  <SidePanelWithServices
-                    side="left"
-                    isExpanded={!leftPanelClosedState}
-                    servicesManager={servicesManager}
-                    {...leftPanelProps}
-                  />
-                </ResizablePanel>
-                <ResizableHandle
-                  onDragging={onHandleDragging}
-                  disabled={!leftPanelResizable}
-                  className={resizableHandleClassName}
+              <ResizablePanel {...resizableLeftPanelProps}>
+                <SidePanelWithServices
+                  side="left"
+                  isExpanded={!leftPanelClosedState}
+                  servicesManager={servicesManager}
+                  {...leftPanelProps}
                 />
-              </>
+              </ResizablePanel>
             ) : null}
             {/* TOOLBAR + GRID */}
             <ResizablePanel {...resizableViewportGridPanelProps}>
@@ -201,21 +185,14 @@ function ViewerLayout({
               </div>
             </ResizablePanel>
             {hasRightPanels ? (
-              <>
-                <ResizableHandle
-                  onDragging={onHandleDragging}
-                  disabled={!rightPanelResizable}
-                  className={resizableHandleClassName}
+              <ResizablePanel {...resizableRightPanelProps}>
+                <SidePanelWithServices
+                  side="right"
+                  isExpanded={!rightPanelClosedState}
+                  servicesManager={servicesManager}
+                  {...rightPanelProps}
                 />
-                <ResizablePanel {...resizableRightPanelProps}>
-                  <SidePanelWithServices
-                    side="right"
-                    isExpanded={!rightPanelClosedState}
-                    servicesManager={servicesManager}
-                    {...rightPanelProps}
-                  />
-                </ResizablePanel>
-              </>
+              </ResizablePanel>
             ) : null}
           </ResizablePanelGroup>
         </React.Fragment>

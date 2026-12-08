@@ -35,6 +35,7 @@ import MultiplePatients from './Sources/MultiplePatients';
 import NavigationPanelReveal from './Sources/NavigationPanelReveal';
 import OHIFLogo from './Sources/OHIFLogo';
 import OHIFLogoHorizontal from './Sources/OHIFLogoHorizontal';
+import RTILogo from './Sources/RTILogo';
 import Patient from './Sources/Patient';
 import PatientStudyList from './Sources/PatientStudyList';
 import Pin from './Sources/Pin';
@@ -519,6 +520,7 @@ export const Icons = {
   NavigationPanelReveal,
   OHIFLogo,
   OHIFLogoHorizontal,
+  RTILogo,
   Patient,
   PatientStudyList,
   Pin,
