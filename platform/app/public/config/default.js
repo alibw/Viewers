@@ -1,12 +1,11 @@
 /** @type {AppTypes.Config} */
 
-// Secure, minimal default configuration.
+// Default production configuration.
 //
 // This is what a plain production build with no APP_CONFIG produces, so it is
-// deliberately locked down:
-//   - The local file data source (`dicomlocal`) and the runtime `?url=` sources
-//     (`dicomjson`, `dicomwebproxy`) are NOT enabled — they widen the attack
-//     surface of a default deployment.
+// deliberately minimal. The DICOM JSON data source is enabled for `?url=` links.
+//   - The local file data source (`dicomlocal`) and runtime proxy source
+//     (`dicomwebproxy`) are NOT enabled.
 //   - `?customization=` URL loading is OFF: no `customizationUrlPrefixes` are
 //     configured, so any `?customization=` value is rejected (and aborts boot
 //     rather than silently loading).
@@ -110,12 +109,19 @@ window.config = {
       },
     },
 
-    // The following data sources are intentionally NOT enabled in the secure
-    // default because they broaden the attack surface of a default deployment.
+    {
+      namespace: '@ohif/extension-default.dataSourcesModule.dicomjson',
+      sourceName: 'dicomjson',
+      configuration: {
+        friendlyName: 'dicom json',
+        name: 'json',
+      },
+    },
+
+    // The following data sources are intentionally NOT enabled in the default
+    // because they broaden the attack surface of a deployment.
     // Enable them only in a deployment you control (see config/dev.js):
     //   - dicomlocal:    loads DICOM files from the user's machine.
-    //   - dicomjson:     loads metadata from an arbitrary `?url=` (gate with
-    //                    `dangerouslyAllowedOriginsForAuthenticatedEnvironments`).
     //   - dicomwebproxy: delegating proxy driven by `?url=`.
   ],
   httpErrorHandler: error => {
