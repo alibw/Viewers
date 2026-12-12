@@ -44,6 +44,37 @@ function wrapSequences(obj) {
     Array.isArray(obj) ? [] : {}
   );
 }
+
+function normalizeMultiValue(value, expectedLength, fallback) {
+  // DICOM JSON attributes can arrive either as naturalized arrays or as
+  // { Value: [...] } objects. Cornerstone's geometry APIs require fixed-size
+  // numeric vectors, so normalize both forms before storing the instance.
+  const values = Array.isArray(value)
+    ? value
+    : Array.isArray(value?.Value)
+      ? value.Value
+      : typeof value === 'string'
+        ? value.split('\\')
+        : undefined;
+  const numbers = values?.map(Number);
+
+  return numbers?.length === expectedLength && numbers.every(Number.isFinite)
+    ? numbers
+    : fallback;
+}
+
+function normalizeImageGeometry(metadata) {
+  return {
+    ...metadata,
+    // ImagePositionPatient is optional for some image objects. A valid origin
+    // is still required by Cornerstone's VTK stack viewport.
+    ImagePositionPatient: normalizeMultiValue(metadata.ImagePositionPatient, 3, [0, 0, 0]),
+    ImageOrientationPatient: normalizeMultiValue(metadata.ImageOrientationPatient, 6, [
+      1, 0, 0, 0, 1, 0,
+    ]),
+  };
+}
+
 const getMetaDataByURL = url => {
   return _store.urls.find(metaData => metaData.url === url);
 };
@@ -95,6 +126,9 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
           series.instances.forEach(instance => {
             const { metadata: naturalizedDicom } = instance;
             const imageId = getImageId({ instance, config: dicomJsonConfig });
+            const normalizedMetadata = normalizeImageGeometry(
+              wrapSequences(naturalizedDicom)
+            );
 
             const { query } = qs.parseUrl(instance.url);
 
@@ -105,6 +139,17 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               SOPInstanceUID: naturalizedDicom.SOPInstanceUID,
               frameNumber: query.frame ? parseInt(query.frame) : undefined,
             });
+
+            // StackViewport reads image-plane geometry while the image is
+            // loading, before series metadata has necessarily been stored.
+            // Register the normalized module directly by imageId so a missing
+            // or malformed ImagePositionPatient cannot reach VTK as an invalid
+            // origin vector.
+            metadataProvider.addCustomMetadata(
+              imageId,
+              'imagePlaneModule',
+              metadataProvider.getTagFromInstance('imagePlaneModule', normalizedMetadata)
+            );
           });
         });
       });
@@ -231,7 +276,7 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               // we need to add a proxy to the first item in the sequence
               // so that we can access the value of the sequence
               // by using sequenceName.value
-              const modifiedMetadata = wrapSequences(instance.metadata);
+              const modifiedMetadata = normalizeImageGeometry(wrapSequences(instance.metadata));
 
               const obj = {
                 ...modifiedMetadata,
