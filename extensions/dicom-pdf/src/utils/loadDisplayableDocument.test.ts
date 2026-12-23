@@ -45,9 +45,8 @@ describe('loadDisplayableDocument', () => {
 
     const result = await loadDisplayableDocument({ instance, mimeType: 'application/pdf' });
 
-    expect(result.ok).toBe(true);
-    expect(createdBlobs).toHaveLength(1);
-    expect(createdBlobs[0].type).toBe('application/pdf');
+    expect(result).toEqual({ ok: true, strategy: 'canvas', data: PDF_BYTES });
+    expect(createdBlobs).toHaveLength(0);
   });
 
   it('uses inline content that the parser already decoded', async () => {
@@ -55,8 +54,11 @@ describe('loadDisplayableDocument', () => {
 
     const result = await loadDisplayableDocument({ instance, mimeType: 'application/pdf' });
 
-    expect(result.ok).toBe(true);
-    expect(createdBlobs[0].type).toBe('application/pdf');
+    expect(result).toEqual({ ok: true, strategy: 'canvas', data: PDF_BYTES });
+    if (result.ok && result.strategy === 'canvas') {
+      // The worker can transfer the render buffer without detaching metadata.
+      expect(result.data.buffer).not.toBe(PDF_BYTES.buffer);
+    }
   });
 
   it('falls back to the data source bulkdata retrieve', async () => {
@@ -80,6 +82,20 @@ describe('loadDisplayableDocument', () => {
     expect(instance.EncapsulatedDocument.retrieveBulkData).not.toHaveBeenCalled();
   });
 
+  it('does not use cached bulkdata when a refreshed retrieval is denied', async () => {
+    const instance = {
+      EncapsulatedDocument: {
+        Value: PDF_BYTES.buffer,
+        retrieveBulkData: jest.fn().mockRejectedValue(new Error('Forbidden')),
+      },
+    };
+
+    await expect(
+      loadDisplayableDocument({ instance, mimeType: 'application/pdf' }, { refresh: true })
+    ).resolves.toEqual({ ok: false, reason: 'retrieve-failed' });
+    expect(instance.EncapsulatedDocument.retrieveBulkData).toHaveBeenCalledTimes(1);
+  });
+
   it('requests the canonical media type, not the declared spelling', async () => {
     const instance = bulkDataInstance(HTML_BYTES);
 
@@ -100,7 +116,7 @@ describe('loadDisplayableDocument', () => {
     expect(result).toMatchObject({ ok: true });
     expect(createdBlobs[0].type).toBe('text/html');
 
-    if (result.ok) {
+    if (result.ok && result.strategy === 'iframe') {
       expect(result.documentType.strategy).toBe('iframe');
       expect(result.documentType.sandbox).toBe('');
     }
@@ -182,11 +198,11 @@ describe('loadDisplayableDocument', () => {
 
   it('revokes only once however many times revoke is called', async () => {
     const result = await loadDisplayableDocument({
-      instance: inlineInstance(PDF_BYTES),
-      mimeType: 'application/pdf',
+      instance: inlineInstance(HTML_BYTES),
+      mimeType: 'text/html',
     });
 
-    if (!result.ok) {
+    if (!result.ok || result.strategy !== 'iframe') {
       throw new Error('expected the document to load');
     }
 

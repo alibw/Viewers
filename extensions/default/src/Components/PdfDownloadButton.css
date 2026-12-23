@@ -1,0 +1,101 @@
+.ohif-pdf-download-button {
+  --pdf-download-accent: #08ADDBA6;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 44px;
+  border: 1px solid transparent;
+  color: hsl(var(--foreground));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.ohif-pdf-download-button--card {
+  align-self: center;
+  min-height: 36px;
+  margin: 4px 6px 6px;
+  padding-inline: 10px;
+  border-color: hsl(var(--foreground) / 0.16);
+  border-radius: 6px;
+  background-color: hsl(var(--background));
+}
+
+.ohif-pdf-download-button--toolbar {
+  align-self: center;
+  min-height: 40px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  background-color: transparent;
+  color: hsl(var(--foreground) / 0.8);
+}
+
+@media (any-pointer: coarse) {
+  .ohif-pdf-download-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 430px) {
+  .ohif-pdf-download-button--toolbar {
+    gap: 2px;
+    padding-inline: 3px;
+    font-size: 0.6875rem;
+  }
+
+  .ohif-pdf-download-button--toolbar svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 400px) {
+  .ohif-viewer-primary-toolbar:has(.ohif-pdf-download-button--toolbar) {
+    max-width: calc(100vw - 88px);
+    justify-content: safe center;
+    overflow-x: auto;
+    padding-block: 2px;
+    scrollbar-width: none;
+  }
+}
+
+@media (hover: hover) {
+  .ohif-pdf-download-button--toolbar:enabled:hover {
+    background-color: hsl(var(--background));
+    color: hsl(var(--highlight));
+  }
+
+  .ohif-pdf-download-button--card:enabled:hover {
+    background-color: hsl(var(--popover));
+    border-color: var(--pdf-download-accent);
+  }
+}
+
+.ohif-pdf-download-button:enabled:is(:active, [data-pressed='true']) {
+  background-color: color-mix(in srgb, hsl(var(--background)), var(--pdf-download-accent) 24%);
+  border-color: var(--pdf-download-accent);
+  color: hsl(var(--foreground));
+  transition-duration: 0s;
+}
+
+.ohif-pdf-download-button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.ohif-pdf-download-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ohif-pdf-download-button {
+    transition: none;
+  }
+}

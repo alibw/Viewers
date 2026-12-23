@@ -1,8 +1,8 @@
 import { SOPClassHandlerId } from './id';
-import { utils, Types as OhifTypes } from '@ohif/core';
-import i18n from '@ohif/i18n';
+import { utils } from '@ohif/core';
 import { normalizeDocumentMimeType } from './utils/displayableDocumentTypes';
 import { loadDisplayableDocument } from './utils/loadDisplayableDocument';
+import { getPdfForDownload } from './utils/downloadPdf';
 
 const SOP_CLASS_UIDS = {
   ENCAPSULATED_PDF: '1.2.840.10008.5.1.4.1.1.104.1',
@@ -10,10 +10,27 @@ const SOP_CLASS_UIDS = {
 
 const sopClassUids = Object.values(SOP_CLASS_UIDS);
 
-const _getDisplaySetsFromSeries = (instances, servicesManager, extensionManager) => {
-  return instances.map(instance => {
+const pdfThumbnail = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112">' +
+    '<path fill="#d71920" d="M22 6h37l23 23v67a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10V16A10 10 0 0 1 22 6Z"/>' +
+    '<path fill="#ff999d" d="M59 6v17a6 6 0 0 0 6 6h17Z"/>' +
+    '<text x="47" y="78" fill="#fff" font-family="sans-serif" font-size="24" font-weight="bold" text-anchor="middle">PDF</text>' +
+    '</svg>'
+)}`;
+
+const getDisplaySetsFromSeries = instances => {
+  const seenSopInstanceUIDs = new Set();
+  const displaySets = [];
+  for (const instance of instances) {
     const { Modality, SOPInstanceUID } = instance;
-    const { SeriesDescription = 'PDF', MIMETypeOfEncapsulatedDocument } = instance;
+    if (SOPInstanceUID && seenSopInstanceUIDs.has(SOPInstanceUID)) {
+      continue;
+    }
+    if (SOPInstanceUID) {
+      seenSopInstanceUIDs.add(SOPInstanceUID);
+    }
+    const { DocumentTitle, MIMETypeOfEncapsulatedDocument } = instance;
+    const SeriesDescription = DocumentTitle?.trim() || instance.SeriesDescription?.trim() || 'PDF';
     const { SeriesNumber, SeriesInstanceUID, StudyInstanceUID, SOPClassUID } = instance;
     // The date/time of a display set is the date/time of the instance it shows,
     // chosen from all the attributes that instance carries.
@@ -29,6 +46,14 @@ const _getDisplaySetsFromSeries = (instances, servicesManager, extensionManager)
       mimeType,
     };
     const getDocument = options => loadDisplayableDocument(documentParams, options);
+    const value = instance.EncapsulatedDocument;
+    const hasDocument = Boolean(
+      value?.InlineBinary ||
+        (Array.isArray(value) && value.length) ||
+        value?.Value ||
+        typeof value?.retrieveDocument === 'function' ||
+        typeof value?.retrieveBulkData === 'function'
+    );
 
     const displaySet = {
       //plugin: id,
@@ -46,9 +71,13 @@ const _getDisplaySetsFromSeries = (instances, servicesManager, extensionManager)
       referencedImages: null,
       measurements: null,
       getDocument,
+      getPdfForDownload:
+        mimeType === 'application/pdf' && hasDocument
+          ? signal => getPdfForDownload(getDocument, signal)
+          : undefined,
       mimeType,
       instances: [instance],
-      thumbnailSrc: null,
+      thumbnailSrc: pdfThumbnail,
       isDerivedDisplaySet: true,
       isLoaded: false,
       sopClassUids,
@@ -56,18 +85,14 @@ const _getDisplaySetsFromSeries = (instances, servicesManager, extensionManager)
       numInstances: 1,
       instance,
       supportsWindowLevel: true,
-      label: SeriesDescription || `${i18n.t('Series')} ${SeriesNumber} - ${i18n.t(Modality)}`,
+      label: SeriesDescription,
     };
-    return displaySet;
-  });
+    displaySets.push(displaySet);
+  }
+  return displaySets;
 };
 
-export default function getSopClassHandlerModule(params) {
-  const { servicesManager, extensionManager } = params;
-  const getDisplaySetsFromSeries = instances => {
-    return _getDisplaySetsFromSeries(instances, servicesManager, extensionManager);
-  };
-
+export default function getSopClassHandlerModule() {
   return [
     {
       name: 'dicom-pdf',

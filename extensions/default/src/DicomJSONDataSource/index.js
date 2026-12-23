@@ -5,6 +5,7 @@ import qs from 'query-string';
 import getImageId from '../DicomWebDataSource/utils/getImageId';
 import getDirectURL from '../utils/getDirectURL';
 import { resolveConfigFetchPolicy, fetchConfigJson } from '../utils/secureConfigFetch';
+import { retrieveDirectDocument } from './retrieveDirectDocument';
 
 const metadataProvider = OHIF.classes.MetadataProvider;
 
@@ -228,6 +229,7 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
           }
 
           const study = findStudies('StudyInstanceUID', StudyInstanceUID)[0];
+          const sourceUrl = _store.urls.find(entry => entry.studies.includes(study))?.url;
           let series;
 
           if (customSort) {
@@ -277,6 +279,22 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               // so that we can access the value of the sequence
               // by using sequenceName.value
               const modifiedMetadata = normalizeImageGeometry(wrapSequences(instance.metadata));
+
+              // Some JSON sources provide a direct PDF URL instead of DICOM
+              // InlineBinary or BulkDataURI. Bind retrieval to the validated
+              // metadata source so the viewport need not trust arbitrary URLs.
+              const document = modifiedMetadata.EncapsulatedDocument;
+              if (sourceUrl && document?.DirectRetrieveURL) {
+                document.retrieveDocument = ({ mediaType, signal } = {}) =>
+                  retrieveDirectDocument(document.DirectRetrieveURL, {
+                    sourceUrl,
+                    allowedOrigins:
+                      dicomJsonConfig.dangerouslyAllowedOriginsForAuthenticatedEnvironments,
+                    userAuthenticationService,
+                    mediaType,
+                    signal,
+                  });
+              }
 
               const obj = {
                 ...modifiedMetadata,

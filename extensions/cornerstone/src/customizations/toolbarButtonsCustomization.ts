@@ -641,6 +641,11 @@ const toolbarButtons: Button[] = [
     },
   },
   {
+    id: 'DownloadPdfReport',
+    uiType: 'ohif.pdfDownload',
+    props: {},
+  },
+  {
     id: 'Layout',
     uiType: 'ohif.layoutSelector',
     props: {
@@ -728,6 +733,7 @@ export const toolbarSections = {
     'NavigationTools',
     'Zoom',
     'Capture',
+    'DownloadPdfReport',
     'Reset',
   ],
 

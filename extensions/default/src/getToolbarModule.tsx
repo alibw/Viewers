@@ -11,10 +11,15 @@ import ToolRowWrapper from './Toolbar/ToolRowWrapper';
 import { ToolBoxButtonGroupWrapper, ToolBoxButtonWrapper } from './Toolbar/ToolBoxWrapper';
 import { ToolButtonWrapper } from './Toolbar/ToolButtonWrapper';
 import { Toolbar } from './Toolbar';
+import { ActivePdfDownloadButton } from './Toolbar/ActivePdfDownloadButton';
 
 export default function getToolbarModule({ commandsManager, servicesManager }: withAppTypes) {
   const { cineService } = servicesManager.services;
   return [
+    {
+      name: 'ohif.pdfDownload',
+      defaultComponent: ActivePdfDownloadButton,
+    },
     // new
     {
       name: 'ohif.toolButton',

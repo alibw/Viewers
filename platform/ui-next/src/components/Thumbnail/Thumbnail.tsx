@@ -35,6 +35,7 @@ const Thumbnail = ({
   displaySetInstanceUID,
   className,
   children,
+  footerAction,
   imageSrc,
   imageAltText,
   description,
@@ -309,14 +310,14 @@ const Thumbnail = ({
     );
   };
 
-  return (
+  const card = (
     <div
       className={classnames(
         className,
         'bg-muted group flex select-none flex-col rounded outline-none',
         isDraggable && 'hover:bg-primary/30 cursor-pointer',
         !isDraggable && 'cursor-default',
-        viewPreset === 'thumbnails' && 'h-[170px] w-[135px]',
+        viewPreset === 'thumbnails' && (footerAction ? 'h-[154px] w-[135px]' : 'h-[170px] w-[135px]'),
         viewPreset === 'list' && 'h-[40px] w-full'
       )}
       id={`thumbnail-${displaySetInstanceUID}`}
@@ -342,6 +343,17 @@ const Thumbnail = ({
           {viewPreset === 'list' && renderListPreset()}
         </StaticThumbnailContent>
       )}
+    </div>
+  );
+
+  if (!footerAction) {
+    return card;
+  }
+
+  return (
+    <div className={classnames('bg-muted flex flex-col rounded', viewPreset === 'list' && 'w-full')}>
+      {card}
+      {footerAction}
     </div>
   );
 };

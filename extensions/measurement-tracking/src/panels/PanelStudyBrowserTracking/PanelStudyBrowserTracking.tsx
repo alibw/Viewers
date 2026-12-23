@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { useSystem } from '@ohif/core';
 import { formatJalaliDicomDate } from '@ohif/ui-next';
-import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
-import PanelStudyBrowser from '@ohif/extension-default/src/Panels/StudyBrowser/PanelStudyBrowser';
+import PanelStudyBrowser, {
+  isThumbnailWithoutImage,
+} from '@ohif/extension-default/src/Panels/StudyBrowser/PanelStudyBrowser';
 import { UntrackSeriesModal } from './untrackSeriesModal';
 import { useTrackedMeasurements } from '../../getContextModule';
 
@@ -81,7 +82,7 @@ export default function PanelStudyBrowserTracking({
       .filter(ds => !ds.excludeFromThumbnailBrowser)
       .forEach(ds => {
         const { thumbnailSrc, displaySetInstanceUID } = ds;
-        const componentType = getComponentType(ds);
+        const componentType = isThumbnailWithoutImage(ds) ? 'thumbnailNoImage' : 'thumbnailTracked';
 
         const array =
           componentType === 'thumbnailTracked' ? thumbnailDisplaySets : thumbnailNoImageDisplaySets;
@@ -111,18 +112,6 @@ export default function PanelStudyBrowserTracking({
       });
 
     return [...thumbnailDisplaySets, ...thumbnailNoImageDisplaySets];
-  };
-
-  // Override component type to use tracking specific components
-  const getComponentType = ds => {
-    if (
-      thumbnailNoImageModalities.includes(ds.Modality) ||
-      ds.unsupported ||
-      ds.thumbnailSrc === null
-    ) {
-      return 'thumbnailNoImage';
-    }
-    return 'thumbnailTracked';
   };
 
   return (

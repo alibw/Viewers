@@ -24,10 +24,10 @@ describe('normalizeDocumentMimeType', () => {
 });
 
 describe('getDisplayableDocumentType', () => {
-  it('renders pdf through <object>, which cannot be sandboxed', () => {
+  it('renders pdf through the canvas viewer', () => {
     const documentType = getDisplayableDocumentType('application/pdf');
 
-    expect(documentType).toMatchObject({ mimeType: 'application/pdf', strategy: 'object' });
+    expect(documentType).toMatchObject({ mimeType: 'application/pdf', strategy: 'canvas' });
     expect(documentType?.sandbox).toBeUndefined();
   });
 
@@ -50,7 +50,7 @@ describe('getDisplayableDocumentType', () => {
     for (const alias of ['application/x-pdf', 'application/acrobat', 'text/pdf']) {
       expect(getDisplayableDocumentType(alias)).toMatchObject({
         mimeType: 'application/pdf',
-        strategy: 'object',
+        strategy: 'canvas',
       });
     }
   });

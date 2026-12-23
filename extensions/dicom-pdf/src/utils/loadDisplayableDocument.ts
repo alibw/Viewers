@@ -13,6 +13,12 @@ export type DocumentLoadFailureReason =
 export type LoadedDocument =
   | {
       ok: true;
+      strategy: 'canvas';
+      data: Uint8Array;
+    }
+  | {
+      ok: true;
+      strategy: 'iframe';
       url: string;
       documentType: DisplayableDocumentType;
       revoke: () => void;
@@ -31,6 +37,7 @@ type LoadDisplayableDocumentParams = {
 
 type LoadDisplayableDocumentOptions = {
   signal?: AbortSignal;
+  refresh?: boolean;
 };
 
 /**
@@ -43,15 +50,12 @@ type LoadDisplayableDocumentOptions = {
  * video display sets take, so authentication, bulkdata URI resolution and
  * caching all behave identically here.
  *
- * The bytes are then wrapped in a Blob whose type comes from the allowlist
- * rather than from the instance. That is the type guarantee: after this point
- * neither MIMETypeOfEncapsulatedDocument nor the origin server's Content-Type
- * has any say in how the browser interprets the payload, so a document cannot
- * be steered into being parsed as something it is not.
+ * The allowlist selects both the signature check and the renderer. Markup
+ * gets a canonical Blob type for use in a sandboxed iframe.
  */
 export async function loadDisplayableDocument(
   { instance, mimeType, tag = 'EncapsulatedDocument' }: LoadDisplayableDocumentParams,
-  { signal }: LoadDisplayableDocumentOptions = {}
+  { signal, refresh }: LoadDisplayableDocumentOptions = {}
 ): Promise<LoadedDocument> {
   const documentType = getDisplayableDocumentType(mimeType);
 
@@ -72,9 +76,11 @@ export async function loadDisplayableDocument(
   let payload: ArrayBuffer | undefined;
 
   try {
-    payload = await readDocumentBytes(value, documentType.mimeType);
-  } catch (error) {
-    console.warn('Failed to retrieve encapsulated document', error);
+    payload = await readDocumentBytes(value, documentType.mimeType, signal, refresh);
+  } catch (_error) {
+    if (signal?.aborted) {
+      return { ok: false, reason: 'aborted' };
+    }
     return { ok: false, reason: 'retrieve-failed' };
   }
 
@@ -90,15 +96,16 @@ export async function loadDisplayableDocument(
     return { ok: false, reason: 'signature-mismatch', mimeType: documentType.mimeType };
   }
 
-  const objectUrl = URL.createObjectURL(new Blob([payload], { type: documentType.mimeType }));
-
-  if (signal?.aborted) {
-    URL.revokeObjectURL(objectUrl);
-    return { ok: false, reason: 'aborted' };
+  if (documentType.strategy === 'canvas') {
+    // PDF.js transfers ownership of its buffer to the worker. Bulk data and
+    // inline metadata can still be reused by the next viewport selection.
+    return { ok: true, strategy: 'canvas', data: new Uint8Array(payload.slice(0)) };
   }
 
+  const objectUrl = URL.createObjectURL(new Blob([payload], { type: documentType.mimeType }));
   return {
     ok: true,
+    strategy: 'iframe',
     url: objectUrl,
     documentType,
     revoke: createRevokeOnce(objectUrl),
@@ -110,7 +117,12 @@ export async function loadDisplayableDocument(
  * whatever is already in hand. Mirrors the resolution order in
  * `resolveBulkDataTags`, which is how the rest of the app reads bulkdata.
  */
-async function readDocumentBytes(value, mimeType: string): Promise<ArrayBuffer | undefined> {
+async function readDocumentBytes(
+  value,
+  mimeType: string,
+  signal?: AbortSignal,
+  refresh = false
+): Promise<ArrayBuffer | undefined> {
   // Inline content delivered as base64 in the metadata.
   if (value.InlineBinary) {
     return base64ToArrayBuffer(value.InlineBinary);
@@ -123,8 +135,20 @@ async function readDocumentBytes(value, mimeType: string): Promise<ArrayBuffer |
 
   // retrieveBulkData caches the resolved buffer here, so prefer it over
   // re-requesting the payload.
-  if (value.Value) {
-    return toArrayBuffer(Array.isArray(value.Value) ? value.Value[0] : value.Value);
+  const canRetrieve =
+    typeof value.retrieveDocument === 'function' || typeof value.retrieveBulkData === 'function';
+  if (value.Value && !(refresh && canRetrieve)) {
+    const cached = toArrayBuffer(Array.isArray(value.Value) ? value.Value[0] : value.Value);
+    if (cached?.byteLength) {
+      return cached;
+    }
+  }
+
+  // DICOM JSON sources may supply a direct document URL rather than bulkdata.
+  // The data source binds this function to the validated metadata origin.
+  if (typeof value.retrieveDocument === 'function') {
+    const retrieved = await value.retrieveDocument({ mediaType: mimeType, signal });
+    return toArrayBuffer(retrieved);
   }
 
   // Otherwise ask the data source, exactly as any other bulkdata value does.

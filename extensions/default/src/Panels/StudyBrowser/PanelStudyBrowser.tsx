@@ -24,6 +24,8 @@ import { CallbackCustomization } from 'platform/core/src/types';
 import { type TabsProps } from '@ohif/core/src/utils/createStudyBrowserTabs';
 import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
 import { resolveThumbnailDetails } from './resolveThumbnailDetails';
+import { PdfDownloadButton } from '../../Components/PdfDownloadButton';
+import { downloadPdfReports, type DownloadableDisplaySet } from '../../utils/downloadPdfReports';
 
 const { sortStudyInstances, formatDate, formatTime, createStudyBrowserTabs } = utils;
 
@@ -84,7 +86,9 @@ function PanelStudyBrowser({
       const tests = customizationService.getCustomization('studyBrowser.thumbnailDetailTests');
 
       return mapped.map(thumbnail => {
-        const displaySet = displaySetService.getDisplaySetByUID(thumbnail.displaySetInstanceUID);
+        const displaySet = displaySetService.getDisplaySetByUID(
+          thumbnail.displaySetInstanceUID
+        ) as DownloadableDisplaySet | undefined;
         if (!displaySet) {
           // Leave `details` unset so the thumbnail keeps showing the series
           // number and instance count it was given.
@@ -92,6 +96,11 @@ function PanelStudyBrowser({
         }
         return {
           ...thumbnail,
+          footerAction: displaySet.getPdfForDownload ? (
+            <PdfDownloadButton
+              download={signal => downloadPdfReports([displaySet.getPdfForDownload], signal)}
+            />
+          ) : undefined,
           details: resolveThumbnailDetails({
             items,
             displaySet,
@@ -512,7 +521,7 @@ function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcM
     .filter(ds => !ds.excludeFromThumbnailBrowser)
     .forEach(ds => {
       const { thumbnailSrc, displaySetInstanceUID } = ds;
-      const componentType = _getComponentType(ds);
+      const componentType = isThumbnailWithoutImage(ds) ? 'thumbnailNoImage' : 'thumbnail';
 
       const array =
         componentType === 'thumbnail' ? thumbnailDisplaySets : thumbnailNoImageDisplaySets;
@@ -544,16 +553,13 @@ function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcM
   return [...thumbnailDisplaySets, ...thumbnailNoImageDisplaySets];
 }
 
-function _getComponentType(ds) {
-  if (
-    thumbnailNoImageModalities.includes(ds.Modality) ||
-    ds?.unsupported ||
-    ds.thumbnailSrc === null
-  ) {
-    return 'thumbnailNoImage';
-  }
-
-  return 'thumbnail';
+export function isThumbnailWithoutImage(ds) {
+  // An explicit thumbnail (for example a document icon) overrides the modality default.
+  return (
+    ds.unsupported ||
+    (!ds.thumbnailSrc &&
+      (ds.thumbnailSrc === null || thumbnailNoImageModalities.includes(ds.Modality)))
+  );
 }
 
 function getImageIdForThumbnail(displaySet, imageIds) {

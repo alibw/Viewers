@@ -15,6 +15,10 @@ const APP_ROOT = path.resolve(__dirname, './platform/app');
 const SRC_DIR = path.resolve(APP_ROOT, 'src');
 const DIST_DIR = path.resolve(APP_ROOT, 'dist');
 const PUBLIC_DIR = path.resolve(APP_ROOT, 'public');
+const pdfjsPackage = require.resolve('pdfjs-dist/package.json', {
+  paths: [path.resolve(__dirname, 'extensions/dicom-pdf')],
+});
+const pdfjsAssets = `pdfjs-${require(pdfjsPackage).version}`;
 
 const PUBLIC_URL = process.env.PUBLIC_URL || '/';
 const HTML_TEMPLATE = process.env.HTML_TEMPLATE || 'index.html';
@@ -284,6 +288,15 @@ export default defineConfig(({ env }) => {
         css: isProd && !QUICK_BUILD,
       },
       copy: [
+        // The PDF extension uses the version-matched legacy parser worker and
+        // ancillary font/image data from the installed package on this origin.
+        ...['legacy/build/pdf.worker.min.mjs', 'cmaps', 'standard_fonts', 'iccs', 'wasm', 'LICENSE'].map(
+          entry => ({
+            from: path.resolve(path.dirname(pdfjsPackage), entry),
+            to: `${pdfjsAssets}/${path.basename(entry)}`,
+            ...(entry.endsWith('.mjs') ? { info: { minimized: true } } : {}),
+          })
+        ),
         // Copy plugin files (handled by writePluginImportsFile)
         ...(writePluginImportsFile(SRC_DIR, DIST_DIR) || []),
         // Copy public directory except config and html-templates
