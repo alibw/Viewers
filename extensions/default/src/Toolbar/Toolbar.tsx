@@ -26,9 +26,15 @@ interface ToolbarProps {
    * Used for ordering and layout purposes in the UI.
    */
   location?: number;
+  hiddenButtonIds?: ReadonlySet<string>;
 }
 
-export function Toolbar({ buttonSection = 'primary', viewportId, location }: ToolbarProps) {
+export function Toolbar({
+  buttonSection = 'primary',
+  viewportId,
+  location,
+  hiddenButtonIds,
+}: ToolbarProps) {
   const {
     toolbarButtons,
     onInteraction,
@@ -48,7 +54,7 @@ export function Toolbar({ buttonSection = 'primary', viewportId, location }: Too
   return (
     <>
       {toolbarButtons?.map(toolDef => {
-        if (!toolDef) {
+        if (!toolDef || hiddenButtonIds?.has(toolDef.id)) {
           return null;
         }
 

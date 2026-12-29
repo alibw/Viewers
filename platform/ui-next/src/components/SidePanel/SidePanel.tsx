@@ -461,7 +461,8 @@ const SidePanel = ({
     >
       {panelOpen ? (
         <>
-          {getOpenStateComponent()}
+          {!(side === 'left' && tabs.length === 1 && tabs[0].name === 'seriesList') &&
+            getOpenStateComponent()}
           {tabs.map((tab, tabIndex) => {
             if (tabIndex === activeTabIndex) {
               return <tab.content key={tabIndex} />;

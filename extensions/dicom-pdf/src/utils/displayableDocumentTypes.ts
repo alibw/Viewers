@@ -10,21 +10,16 @@
 /**
  * How a document is embedded in the viewport.
  *
- * 'object' - <object>. The browsers' built-in PDF viewers refuse to run inside
- *   a sandboxed browsing context: in Chrome a PDF renders under no sandbox at
- *   all and under none of the token combinations, including the fully
- *   permissive `allow-scripts allow-same-origin`. PDFs therefore cannot be
- *   sandboxed, and their safety rests entirely on the type guarantee that
- *   loadDisplayableDocument applies (canonical Blob type + signature check).
+ * 'canvas' - validated PDF bytes are passed to PDF.js for rasterization.
  *
  * 'iframe' - <iframe sandbox>. Markup types render correctly inside a sandbox,
  *   so they get one. The default is the empty sandbox: no tokens, scripts
  *   inert, opaque origin, no access to the viewer's storage or DOM.
  */
-export type DocumentEmbedStrategy = 'object' | 'iframe';
+export type DocumentEmbedStrategy = 'canvas' | 'iframe';
 
 export type DisplayableDocumentType = {
-  /** Canonical type forced onto the Blob handed to the browser. */
+  /** Canonical type used for retrieval and rendering. */
   mimeType: string;
   strategy: DocumentEmbedStrategy;
   /** sandbox attribute value; only meaningful for the 'iframe' strategy. */
@@ -60,7 +55,7 @@ const PDF_SIGNATURE_SEARCH_LIMIT = 1024;
 export const DISPLAYABLE_DOCUMENT_TYPES: Record<string, DisplayableDocumentType> = {
   'application/pdf': {
     mimeType: 'application/pdf',
-    strategy: 'object',
+    strategy: 'canvas',
     signature: [0x25, 0x50, 0x44, 0x46, 0x2d], // "%PDF-"
     signatureSearchLimit: PDF_SIGNATURE_SEARCH_LIMIT,
   },

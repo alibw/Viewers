@@ -4,6 +4,7 @@ import { ThumbnailList } from '../ThumbnailList';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../Accordion';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
+import { formatJalaliDicomDate } from '../../utils/jalaliDate';
 
 const StudyItem = ({
   date,
@@ -26,6 +27,8 @@ const StudyItem = ({
   StudyMenuItems,
   StudyInstanceUID,
 }: withAppTypes) => {
+  const displayDate = formatJalaliDicomDate(date ?? '') || date || '';
+
   return (
     <Accordion
       type="single"
@@ -41,7 +44,7 @@ const StudyItem = ({
           <div
             className={classnames(
               'flex w-full flex-row overflow-hidden',
-              showDicomStudySummary ? 'min-h-[52px] items-center py-[5px]' : 'h-[40px]'
+              showDicomStudySummary ? 'min-h-[68px] items-center py-[5px]' : 'h-[40px]'
             )}
           >
             <div
@@ -53,9 +56,13 @@ const StudyItem = ({
               {showDicomStudySummary ? (
                 <>
                   <div className="flex w-full items-center justify-between gap-1 text-[12px]">
-                    <span className="text-foreground shrink-0 font-semibold">{modalities}</span>
-                    <span className="text-muted-foreground min-w-0 truncate">{date}</span>
+                    <span className="text-foreground min-w-0 truncate font-semibold">
+                      {modalities}
+                    </span>
                     <span className="text-foreground shrink-0 font-semibold">{numInstances}</span>
+                  </div>
+                  <div className="text-muted-foreground w-full text-left text-[12px] leading-4">
+                    {displayDate}
                   </div>
                   {orderName && (
                     <Tooltip>
@@ -75,13 +82,13 @@ const StudyItem = ({
                 <>
                   <div className="flex min-w-0 flex-col items-start text-[13px]">
                     <Tooltip>
-                      <TooltipContent>{date}</TooltipContent>
+                      <TooltipContent>{displayDate}</TooltipContent>
                       <TooltipTrigger
                         className="w-full"
                         asChild
                       >
-                        <div className="text-foreground h-[18px] w-full max-w-[160px] overflow-hidden truncate whitespace-nowrap text-left">
-                          {date}
+                        <div className="text-foreground h-[18px] w-full overflow-hidden truncate whitespace-nowrap text-left">
+                          {displayDate}
                         </div>
                       </TooltipTrigger>
                     </Tooltip>

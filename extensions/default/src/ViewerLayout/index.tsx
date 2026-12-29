@@ -1,33 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 
-import { InvestigationalUseDialog } from '@ohif/ui-next';
 import { HangingProtocolService, CommandsManager } from '@ohif/core';
 import { useAppConfig } from '@state';
 import ViewerHeader from './ViewerHeader';
 import SidePanelWithServices from '../Components/SidePanelWithServices';
-import { Onboarding, ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ohif/ui-next';
+import { Onboarding, ResizablePanelGroup, ResizablePanel } from '@ohif/ui-next';
 import useResizablePanels from './ResizablePanelsHook';
 
-const resizableHandleClassName = 'mt-[1px] bg-background';
-const patientStudyBrowserWidth = 190;
-
-function isPatientOrAdminDicomJsonRoute() {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-
-  try {
-    const dicomJsonUrl = new URLSearchParams(window.location.search).get('url');
-    if (!dicomJsonUrl) {
-      return false;
-    }
-
-    const endpoint = new URL(dicomJsonUrl, window.location.origin);
-    return /^\/(?:Patient|AdminPanel)\/Ohif\/(?:Study|Studies)\/?$/i.test(endpoint.pathname);
-  } catch {
-    return false;
-  }
-}
+const studyBrowserWidth = 190;
 
 function ViewerLayout({
   // From Extension Module Params
@@ -40,21 +20,12 @@ function ViewerLayout({
   ViewportGridComp,
   leftPanelClosed = false,
   rightPanelClosed = false,
-  leftPanelResizable = false,
-  rightPanelResizable = false,
-  leftPanelInitialExpandedWidth,
   rightPanelInitialExpandedWidth,
-  leftPanelMinimumExpandedWidth,
   rightPanelMinimumExpandedWidth,
 }: withAppTypes): React.FunctionComponent {
   const [appConfig] = useAppConfig();
-  const fixedStudyBrowser = isPatientOrAdminDicomJsonRoute();
-  const effectiveLeftPanelInitialWidth = fixedStudyBrowser
-    ? patientStudyBrowserWidth
-    : leftPanelInitialExpandedWidth;
-  const effectiveLeftPanelMinimumWidth = fixedStudyBrowser
-    ? patientStudyBrowserWidth
-    : leftPanelMinimumExpandedWidth;
+  const effectiveLeftPanelInitialWidth = studyBrowserWidth;
+  const effectiveLeftPanelMinimumWidth = studyBrowserWidth;
 
   const { panelService, hangingProtocolService, customizationService } = servicesManager.services;
   const [showLoadingIndicator, setShowLoadingIndicator] = useState(appConfig.showLoadingIndicator);
@@ -71,12 +42,10 @@ function ViewerLayout({
 
   const [
     leftPanelProps,
-    rightPanelProps,
+    ,
     resizablePanelGroupProps,
     resizableLeftPanelProps,
     resizableViewportGridPanelProps,
-    resizableRightPanelProps,
-    onHandleDragging,
   ] = useResizablePanels(
     leftPanelClosed,
     setLeftPanelClosed,
@@ -188,7 +157,9 @@ function ViewerLayout({
       >
         <React.Fragment>
           {showLoadingIndicator && (
-            <LoadingIndicatorProgress className="bg-background h-full w-full" />
+            React.createElement(LoadingIndicatorProgress, {
+              className: 'bg-background h-full w-full',
+            })
           )}
           <ResizablePanelGroup {...resizablePanelGroupProps}>
             {/* LEFT SIDEPANELS */}
@@ -202,11 +173,6 @@ function ViewerLayout({
                     {...leftPanelProps}
                   />
                 </ResizablePanel>
-                <ResizableHandle
-                  onDragging={onHandleDragging}
-                  disabled={!leftPanelResizable || fixedStudyBrowser}
-                  className={resizableHandleClassName}
-                />
               </>
             ) : null}
             {/* TOOLBAR + GRID */}
@@ -224,28 +190,10 @@ function ViewerLayout({
                 </div>
               </div>
             </ResizablePanel>
-            {hasRightPanels ? (
-              <>
-                <ResizableHandle
-                  onDragging={onHandleDragging}
-                  disabled={!rightPanelResizable}
-                  className={resizableHandleClassName}
-                />
-                <ResizablePanel {...resizableRightPanelProps}>
-                  <SidePanelWithServices
-                    side="right"
-                    isExpanded={!rightPanelClosedState}
-                    servicesManager={servicesManager}
-                    {...rightPanelProps}
-                  />
-                </ResizablePanel>
-              </>
-            ) : null}
           </ResizablePanelGroup>
         </React.Fragment>
       </div>
       <Onboarding tours={customizationService.getCustomization('ohif.tours')} />
-      <InvestigationalUseDialog dialogConfiguration={appConfig?.investigationalUseDialog} />
     </div>
   );
 }

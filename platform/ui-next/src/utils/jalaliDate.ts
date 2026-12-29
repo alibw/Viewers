@@ -18,21 +18,21 @@ export function parseJalaliInput(value: string): Date | undefined {
 
 /** Format a Gregorian DICOM date for display without modifying the stored value. */
 export function formatJalaliDicomDate(value: string, pattern = 'yyyy-MM-dd'): string {
-  if (!/^(?:\d{8}|\d{4}\.\d{2}\.\d{2})$/.test(value)) {
+  if (!/^(?:\d{8}|\d{4}[.-]\d{2}[.-]\d{2})$/.test(value)) {
     return '';
   }
 
-  const date = parse(value.replace(/\./g, ''), 'yyyyMMdd', new Date(2000, 0, 1));
+  const date = parse(value.replace(/[.-]/g, ''), 'yyyyMMdd', new Date(2000, 0, 1));
   return isValid(date) ? jalaliDateLib.format(date, pattern) : '';
 }
 
 /** Format a Gregorian DICOM date using the Umm al-Qura Hijri calendar. */
 export function formatHijriDicomDate(value: string): string {
-  if (!/^(?:\d{8}|\d{4}\.\d{2}\.\d{2})$/.test(value)) {
+  if (!/^(?:\d{8}|\d{4}[.-]\d{2}[.-]\d{2})$/.test(value)) {
     return '';
   }
 
-  const digits = value.replace(/\./g, '');
+  const digits = value.replace(/[.-]/g, '');
   const gregorianYear = Number(digits.slice(0, 4));
   const gregorianMonth = Number(digits.slice(4, 6));
   const gregorianDay = Number(digits.slice(6, 8));

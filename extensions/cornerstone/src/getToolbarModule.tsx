@@ -18,13 +18,18 @@ import NavigationComponent from './components/NavigationComponent/NavigationComp
 import TrackingStatus from './components/TrackingStatus/TrackingStatus';
 import ViewportColorbarsContainer from './components/ViewportColorbar';
 import AdvancedRenderingControls from './components/AdvancedRenderingControls';
+import ViewportDownloadButton from './components/ViewportDownloadButton';
 
 const getDisabledState = (disabledText?: string) => ({
   disabled: true,
   disabledText: disabledText ?? i18n.t('Buttons:Not available on the current viewport'),
 });
 
-export default function getToolbarModule({ servicesManager, extensionManager }: withAppTypes) {
+export default function getToolbarModule({
+  servicesManager,
+  extensionManager,
+  commandsManager,
+}: withAppTypes) {
   const {
     toolGroupService,
     toolbarService,
@@ -37,6 +42,15 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
   } = servicesManager.services;
 
   return [
+    {
+      name: 'ohif.viewportDownload',
+      defaultComponent: props => (
+        <ViewportDownloadButton
+          {...props}
+          onOpenSettings={() => commandsManager.run('showDownloadViewportModal')}
+        />
+      ),
+    },
     {
       name: 'ohif.advancedRenderingControls',
       defaultComponent: AdvancedRenderingControls,

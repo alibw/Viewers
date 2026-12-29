@@ -1,5 +1,6 @@
 import * as React from 'react';
 import '../themes/themes.css';
+import '../themes/worklist.css';
 import { themePresets } from '../themes';
 
 const STORAGE_KEY_THEME = 'ohif:theme';
@@ -97,15 +98,15 @@ function injectCustomStyles(vars: string[]) {
 
 export function ActiveThemeProvider({ children }: { children: React.ReactNode }) {
   const [activeTheme, setActiveThemeState] = React.useState<string>(() => {
-    if (typeof window === 'undefined') return 'default';
+    if (typeof window === 'undefined') return 'worklist';
     const urlTheme = new URLSearchParams(window.location.search).get('theme');
     if (isValidUrlTheme(urlTheme)) return urlTheme;
 
     // Validate the stored value the same way the URL param is validated — a stale
     // key (renamed preset, older build) must not become a theme-* body class.
     const stored = localStorage.getItem(STORAGE_KEY_THEME);
-    if (!stored || !VALID_THEMES.has(stored)) return 'default';
-    if (stored === 'custom' && !localStorage.getItem(STORAGE_KEY_CUSTOM_CSS)) return 'default';
+    if (!stored || !VALID_THEMES.has(stored)) return 'worklist';
+    if (stored === 'custom' && !localStorage.getItem(STORAGE_KEY_CUSTOM_CSS)) return 'worklist';
     return stored;
   });
 

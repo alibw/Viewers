@@ -1,7 +1,5 @@
 import React from 'react';
-import { utils } from '@ohif/core';
-
-const { formatDate } = utils;
+import { formatJalaliDicomDate } from '@ohif/ui-next';
 
 export function SeriesSummaryFromDisplaySet({ displaySet }) {
   if (!displaySet) {
@@ -15,7 +13,7 @@ export function SeriesSummaryFromDisplaySet({ displaySet }) {
       <div className="text-foreground pb-1 text-sm">
         Series #{SeriesNumber} {SeriesDescription}
       </div>
-      <div className="text-muted-foreground text-sm">{formatDate(SeriesDate)}</div>
+      <div className="text-muted-foreground text-sm">{formatJalaliDicomDate(SeriesDate)}</div>
     </div>
   );
 }

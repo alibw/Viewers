@@ -1,7 +1,7 @@
 {
   "version": "2.2.1",
-  "name": "OHIF Viewer",
-  "description": "OHIF Viewer",
+  "name": "Persian Gulf Viewer",
+  "description": "Persian Gulf Viewer",
   "icons": {
     "60": "/assets/firefox_app_60x60.png",
     "128": "/assets/firefox_app_128x128.png",

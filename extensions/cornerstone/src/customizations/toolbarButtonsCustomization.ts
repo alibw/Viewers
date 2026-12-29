@@ -40,6 +40,13 @@ const toolbarButtons: Button[] = [
     },
   },
   {
+    id: 'NavigationTools',
+    uiType: 'ohif.toolButtonList',
+    props: {
+      buttonSection: true,
+    },
+  },
+  {
     id: 'AdvancedRenderingControls',
     uiType: 'ohif.advancedRenderingControls',
     props: {
@@ -649,11 +656,11 @@ const toolbarButtons: Button[] = [
   },
   {
     id: 'Capture',
-    uiType: 'ohif.toolButton',
+    uiType: 'ohif.viewportDownload',
     props: {
-      icon: 'tool-capture',
-      label: i18n.t('Buttons:Capture'),
-      commands: 'showDownloadViewportModal',
+      icon: 'Download',
+      label: i18n.t('Tools:Download Image'),
+      commands: 'downloadViewportJpg',
       evaluate: [
         'evaluate.action',
         {
@@ -662,6 +669,11 @@ const toolbarButtons: Button[] = [
         },
       ],
     },
+  },
+  {
+    id: 'DownloadPdfReport',
+    uiType: 'ohif.pdfDownload',
+    props: {},
   },
   {
     id: 'Layout',
@@ -747,15 +759,12 @@ const toolbarButtons: Button[] = [
  */
 export const toolbarSections = {
   [TOOLBAR_SECTIONS.primary]: [
-    'MeasurementTools',
+    'Length',
+    'NavigationTools',
     'Zoom',
-    'Pan',
-    'TrackballRotate',
-    'WindowLevel',
     'Capture',
-    'Layout',
-    'Crosshairs',
-    'MoreTools',
+    'DownloadPdfReport',
+    'Reset',
   ],
 
   [TOOLBAR_SECTIONS.viewportActionMenu.topLeft]: ['orientationMenu', 'dataOverlayMenu'],
@@ -791,17 +800,16 @@ export const toolbarSections = {
     'LivewireContour',
   ],
 
+  NavigationTools: ['StackScroll', 'Cine', 'Pan'],
+
   MoreTools: [
-    'Reset',
     'rotate-right',
     'flipHorizontal',
     'ImageSliceSync',
     'ReferenceLines',
     'ImageOverlayViewer',
-    'StackScroll',
     'invert',
     'Probe',
-    'Cine',
     'Angle',
     'CobbAngle',
     'Magnify',

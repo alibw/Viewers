@@ -1,0 +1,36 @@
+{
+  "name": "worklist",
+  "label": "Viewer (Default)",
+  "cssVars": {
+    "dark": {
+      "highlight": "203.8 100% 76.27%",
+      "neutral": "222.86 8.64% 68.24%",
+      "neutral-light": "220 20% 91.18%",
+      "neutral-dark": "240 6.85% 14.31%",
+      "background": "240 4.44% 17.65%",
+      "foreground": "220 20% 91.18%",
+      "card": "240 5.66% 20.78%",
+      "card-foreground": "223.64 16.92% 87.25%",
+      "popover": "240 6.78% 23.14%",
+      "popover-foreground": "220 20% 91.18%",
+      "primary": "193.08 92.95% 44.51%",
+      "primary-foreground": "0 0% 0%",
+      "secondary": "240 6.67% 23.53%",
+      "secondary-foreground": "220 20% 91.18%",
+      "muted": "240 6.85% 14.31%",
+      "muted-foreground": "222.86 8.64% 68.24%",
+      "accent": "240 5.48% 28.63%",
+      "accent-foreground": "220 20% 91.18%",
+      "destructive": "0 65% 40%",
+      "destructive-foreground": "0 0% 99%",
+      "border": "240 6.49% 15.1%",
+      "input": "240 5.48% 28.63%",
+      "ring": "193.08 92.95% 44.51%",
+      "chart-1": "193.08 92.95% 44.51%",
+      "chart-2": "203.8 100% 76.27%",
+      "chart-3": "0 0% 58%",
+      "chart-4": "0 0% 36%",
+      "chart-5": "0 0% 84%"
+    }
+  }
+}

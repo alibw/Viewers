@@ -14,7 +14,7 @@
 'use no memo';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useImageViewer, Icons } from '@ohif/ui-next';
+import { formatJalaliDicomDate, useImageViewer, Icons } from '@ohif/ui-next';
 import { useSystem, utils } from '@ohif/core';
 import { useNavigate } from 'react-router-dom';
 import { useViewportGrid, StudyBrowser, Separator } from '@ohif/ui-next';
@@ -210,7 +210,7 @@ function PanelStudyBrowser({
               displaySet,
               sources,
               tests,
-              formatters: { formatDate, formatTime },
+              formatters: { formatDate: formatJalaliDicomDate, formatTime },
             }),
           },
         ];
@@ -305,7 +305,9 @@ function PanelStudyBrowser({
       const actuallyMappedStudies = mappedStudies.map(qidoStudy => {
         return {
           studyInstanceUid: qidoStudy.StudyInstanceUID,
-          date: formatDate(qidoStudy.StudyDate) || '',
+          // Keep a Gregorian ISO date for stable sorting; StudyItem formats it
+          // for display using the Hijri calendar.
+          date: formatDate(qidoStudy.StudyDate, 'YYYY-MM-DD') || '',
           description: qidoStudy.StudyDescription,
           orderName:
             qidoStudy.OrderName ||
@@ -635,7 +637,7 @@ function PanelStudyBrowser({
         activeDisplaySetInstanceUIDs={activeDisplaySetInstanceUIDs}
         showSettings={actionIcons.find(icon => icon.id === 'settings')?.value}
         viewPresets={viewPresets}
-        singleColumnThumbnails={Boolean(dicomJsonViewerKind)}
+        singleColumnThumbnails
         showDicomStudySummary={Boolean(dicomJsonViewerKind)}
         ThumbnailMenuItems={MoreDropdownMenu({
           commandsManager,
@@ -687,7 +689,9 @@ function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcM
   const thumbnailDisplaySets = [];
   const thumbnailNoImageDisplaySets = [];
   displaySets
-    .filter(ds => !ds.excludeFromThumbnailBrowser)
+    .filter(
+      ds => !ds.excludeFromThumbnailBrowser && String(ds.Modality || '').toUpperCase() !== 'SEG'
+    )
     .forEach(ds => {
       const { thumbnailSrc, displaySetInstanceUID } = ds;
       const componentType = _getComponentType(ds);
@@ -702,7 +706,7 @@ function _mapDisplaySets(displaySets, displaySetLoadingState, thumbnailImageSrcM
         description: ds.SeriesDescription || '',
         seriesNumber: ds.SeriesNumber,
         modality: ds.Modality,
-        seriesDate: formatDate(ds.SeriesDate),
+        seriesDate: formatJalaliDicomDate(ds.SeriesDate),
         numInstances: ds.numImageFrames ?? ds.instances?.length,
         loadingProgress,
         countIcon: ds.countIcon,

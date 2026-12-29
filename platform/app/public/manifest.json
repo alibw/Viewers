@@ -1,7 +1,7 @@
 {
-  "name": "OHIF Viewer",
-  "short_name": "Viewer",
-  "description": "OHIF Viewer",
+  "name": "Persian Gulf Viewer",
+  "short_name": "Persian Gulf",
+  "description": "Persian Gulf Viewer",
   "dir": "auto",
   "lang": "en-US",
   "orientation": "any",

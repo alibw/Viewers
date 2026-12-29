@@ -1,5 +1,4 @@
 import React, { ReactNode } from 'react';
-import classNames from 'classnames';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -66,17 +65,22 @@ function Header({
       >
         <div className="relative h-[48px] items-center">
           <div className="absolute left-0 top-1/2 flex -translate-y-1/2 items-center">
-            <div
-              className={classNames(
-                'mr-3 inline-flex items-center',
-                isReturnEnabled && 'cursor-pointer'
+            <div className="mr-3 inline-flex items-center">
+              {isReturnEnabled && (
+                <button
+                  type="button"
+                  onClick={onClickReturn}
+                  data-cy="return-to-work-list"
+                  aria-label="Return to worklist"
+                  className="ml-1 cursor-pointer"
+                >
+                  <Icons.ArrowLeft className="text-primary h-7 w-7" />
+                </button>
               )}
-              onClick={onClickReturn}
-              data-cy="return-to-work-list"
-            >
-              {isReturnEnabled && <Icons.ArrowLeft className="text-primary ml-1 h-7 w-7" />}
               <div className="ml-1">
-                {WhiteLabeling?.createLogoComponentFn?.(React, props) || <Icons.OHIFLogo />}
+                {WhiteLabeling?.createLogoComponentFn?.(React, props) || (
+                  <Icons.RTILogo className="h-8 w-auto" />
+                )}
               </div>
             </div>
           </div>

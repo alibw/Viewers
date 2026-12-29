@@ -5,6 +5,7 @@ import qs from 'query-string';
 import getImageId from '../DicomWebDataSource/utils/getImageId';
 import getDirectURL from '../utils/getDirectURL';
 import { resolveConfigFetchPolicy, fetchConfigJson } from '../utils/secureConfigFetch';
+import { retrieveDirectDocument } from './retrieveDirectDocument';
 
 const metadataProvider = OHIF.classes.MetadataProvider;
 
@@ -45,26 +46,34 @@ function wrapSequences(obj) {
   );
 }
 
-const validVOILUTFunctions = new Set(['LINEAR', 'LINEAR_EXACT', 'SIGMOID']);
+function normalizeMultiValue(value, expectedLength, fallback) {
+  // DICOM JSON attributes can arrive either as naturalized arrays or as
+  // { Value: [...] } objects. Cornerstone's geometry APIs require fixed-size
+  // numeric vectors, so normalize both forms before storing the instance.
+  const values = Array.isArray(value)
+    ? value
+    : Array.isArray(value?.Value)
+      ? value.Value
+      : typeof value === 'string'
+        ? value.split('\\')
+        : undefined;
+  const numbers = values?.map(Number);
 
-function normalizeVOILUTFunction(metadata) {
-  const value = metadata?.VOILUTFunction;
-  if (value == null) {
-    return metadata;
-  }
+  return numbers?.length === expectedLength && numbers.every(Number.isFinite)
+    ? numbers
+    : fallback;
+}
 
-  const candidate = Array.isArray(value) ? value[0] : (value?.Value?.[0] ?? value);
-  const normalized = typeof candidate === 'string' ? candidate.trim().toUpperCase() : undefined;
-
-  if (validVOILUTFunctions.has(normalized)) {
-    // Cornerstone 5.10.3 reads this field's first item while creating the image.
-    metadata.VOILUTFunction = [normalized];
-  } else {
-    // An absent value uses DICOM's default LINEAR behavior; unknown values must not reach Cornerstone.
-    delete metadata.VOILUTFunction;
-  }
-
-  return metadata;
+function normalizeImageGeometry(metadata) {
+  return {
+    ...metadata,
+    // ImagePositionPatient is optional for some image objects. A valid origin
+    // is still required by Cornerstone's VTK stack viewport.
+    ImagePositionPatient: normalizeMultiValue(metadata.ImagePositionPatient, 3, [0, 0, 0]),
+    ImageOrientationPatient: normalizeMultiValue(metadata.ImageOrientationPatient, 6, [
+      1, 0, 0, 0, 1, 0,
+    ]),
+  };
 }
 
 const getMetaDataByURL = url => {
@@ -118,6 +127,9 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
           series.instances.forEach(instance => {
             const { metadata: naturalizedDicom } = instance;
             const imageId = getImageId({ instance, config: dicomJsonConfig });
+            const normalizedMetadata = normalizeImageGeometry(
+              wrapSequences(naturalizedDicom)
+            );
 
             const { query } = qs.parseUrl(instance.url);
 
@@ -128,6 +140,17 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               SOPInstanceUID: naturalizedDicom.SOPInstanceUID,
               frameNumber: query.frame ? parseInt(query.frame) : undefined,
             });
+
+            // StackViewport reads image-plane geometry while the image is
+            // loading, before series metadata has necessarily been stored.
+            // Register the normalized module directly by imageId so a missing
+            // or malformed ImagePositionPatient cannot reach VTK as an invalid
+            // origin vector.
+            metadataProvider.addCustomMetadata(
+              imageId,
+              'imagePlaneModule',
+              metadataProvider.getTagFromInstance('imagePlaneModule', normalizedMetadata)
+            );
           });
         });
       });
@@ -211,6 +234,7 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
           }
 
           const study = findStudies('StudyInstanceUID', StudyInstanceUID)[0];
+          const sourceUrl = _store.urls.find(entry => entry.studies.includes(study))?.url;
           let series;
 
           if (customSort) {
@@ -259,7 +283,23 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
               // we need to add a proxy to the first item in the sequence
               // so that we can access the value of the sequence
               // by using sequenceName.value
-              const modifiedMetadata = normalizeVOILUTFunction(wrapSequences(instance.metadata));
+              const modifiedMetadata = normalizeImageGeometry(wrapSequences(instance.metadata));
+
+              // Some JSON sources provide a direct PDF URL instead of DICOM
+              // InlineBinary or BulkDataURI. Bind retrieval to the validated
+              // metadata source so the viewport need not trust arbitrary URLs.
+              const document = modifiedMetadata.EncapsulatedDocument;
+              if (sourceUrl && document?.DirectRetrieveURL) {
+                document.retrieveDocument = ({ mediaType, signal } = {}) =>
+                  retrieveDirectDocument(document.DirectRetrieveURL, {
+                    sourceUrl,
+                    allowedOrigins:
+                      dicomJsonConfig.dangerouslyAllowedOriginsForAuthenticatedEnvironments,
+                    userAuthenticationService,
+                    mediaType,
+                    signal,
+                  });
+              }
 
               const obj = {
                 ...modifiedMetadata,

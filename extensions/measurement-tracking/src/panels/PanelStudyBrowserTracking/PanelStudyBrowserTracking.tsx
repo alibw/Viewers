@@ -1,9 +1,18 @@
 import React, { useEffect } from 'react';
 import { useSystem } from '@ohif/core';
+import { formatJalaliDicomDate } from '@ohif/ui-next';
 import { thumbnailNoImageModalities } from '@ohif/core/src/utils/thumbnailNoImageModalities';
 import PanelStudyBrowser from '@ohif/extension-default/src/Panels/StudyBrowser/PanelStudyBrowser';
 import { UntrackSeriesModal } from './untrackSeriesModal';
 import { useTrackedMeasurements } from '../../getContextModule';
+
+function isThumbnailWithoutImage(displaySet) {
+  return (
+    displaySet.unsupported ||
+    thumbnailNoImageModalities.includes(displaySet.Modality) ||
+    displaySet.thumbnailSrc === null
+  );
+}
 
 /**
  * Panel component for the Study Browser with tracking capabilities
@@ -77,10 +86,12 @@ export default function PanelStudyBrowserTracking({
     const thumbnailDisplaySets = [];
     const thumbnailNoImageDisplaySets = [];
     displaySets
-      .filter(ds => !ds.excludeFromThumbnailBrowser)
+      .filter(
+        ds => !ds.excludeFromThumbnailBrowser && String(ds.Modality || '').toUpperCase() !== 'SEG'
+      )
       .forEach(ds => {
         const { thumbnailSrc, displaySetInstanceUID } = ds;
-        const componentType = getComponentType(ds);
+        const componentType = isThumbnailWithoutImage(ds) ? 'thumbnailNoImage' : 'thumbnailTracked';
 
         const array =
           componentType === 'thumbnailTracked' ? thumbnailDisplaySets : thumbnailNoImageDisplaySets;
@@ -92,7 +103,7 @@ export default function PanelStudyBrowserTracking({
           description: ds.SeriesDescription || '',
           seriesNumber: ds.SeriesNumber,
           modality: ds.Modality,
-          seriesDate: ds.SeriesDate ? new Date(ds.SeriesDate).toLocaleDateString() : '',
+          seriesDate: formatJalaliDicomDate(ds.SeriesDate),
           numInstances: ds.numImageFrames ?? ds.instances?.length,
           loadingProgress,
           countIcon: ds.countIcon,
@@ -112,18 +123,6 @@ export default function PanelStudyBrowserTracking({
     return [...thumbnailDisplaySets, ...thumbnailNoImageDisplaySets];
   };
 
-  // Override component type to use tracking specific components
-  const getComponentType = ds => {
-    if (
-      thumbnailNoImageModalities.includes(ds.Modality) ||
-      ds.unsupported ||
-      ds.thumbnailSrc === null
-    ) {
-      return 'thumbnailNoImage';
-    }
-    return 'thumbnailTracked';
-  };
-
   return (
     <PanelStudyBrowser
       getImageSrc={getImageSrc}
@@ -136,5 +135,3 @@ export default function PanelStudyBrowserTracking({
     />
   );
 }
-
-

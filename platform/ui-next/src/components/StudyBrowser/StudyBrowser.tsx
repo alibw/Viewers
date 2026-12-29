@@ -14,7 +14,7 @@ const StudyBrowser = ({
   onClickTab = noop,
   onClickStudy = noop,
   onClickThumbnail = noop,
-  onDoubleClickThumbnail = noop,
+  onDoubleClickThumbnail,
   onClickUntrack = noop,
   activeDisplaySetInstanceUIDs,
   servicesManager,
